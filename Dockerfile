@@ -1,5 +1,5 @@
-# Use Node.js 18 Alpine for smaller image size
-FROM node:18-alpine AS base
+# Node.js 22 LTS on Alpine for a smaller image size
+FROM node:22-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -46,5 +46,5 @@ USER nextjs
 
 EXPOSE 4000
 
-# Use npm start instead of the standalone server
-CMD ["npm", "start"]
+# Run Next directly: npm writes logs to $HOME, which fails on a read-only filesystem
+CMD ["node", "node_modules/next/dist/bin/next", "start"]
