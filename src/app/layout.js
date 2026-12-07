@@ -24,8 +24,15 @@ export default function RootLayout({ children }) {
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              // Suppress console output in production (non-localhost environments)
-              if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && window.location.hostname !== '[::1]') {
+              // Suppress console output in production only (keep console on localhost and dev tunnel hosts).
+              const h = window.location.hostname;
+              const keepConsole =
+                h === 'localhost' ||
+                h === '127.0.0.1' ||
+                h === '[::1]' ||
+                h.endsWith('.dctofficethapar.xyz') ||
+                h === 'dctofficethapar.xyz';
+              if (!keepConsole) {
                 const noop = () => {};
                 window.console = {
                   ...window.console,

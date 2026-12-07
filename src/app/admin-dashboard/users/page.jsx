@@ -5,11 +5,13 @@ import toast from 'react-hot-toast';
 import AdminLayout from '../../component/AdminLayout';
 import UserTable from '../../component/UserTable';
 import UserModal from '../../component/UserModal';
+import BulkImportModal from '../../component/BulkImportModal';
 import ConfirmDialog from '../../component/ConfirmDialog';
 import {
     AddRounded,
     SearchRounded,
-    FilterListRounded
+    FilterListRounded,
+    UploadFileRounded
 } from '@mui/icons-material';
 
 const UsersPage = () => {
@@ -24,6 +26,7 @@ const UsersPage = () => {
     });
     const [searchInput, setSearchInput] = useState('');
     const [showUserModal, setShowUserModal] = useState(false);
+    const [showBulkImportModal, setShowBulkImportModal] = useState(false);
     const [editingUser, setEditingUser] = useState(null);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [deletingUser, setDeletingUser] = useState(null);
@@ -64,6 +67,25 @@ const UsersPage = () => {
         } catch (error) {
             const message = error?.message || 'Failed to create user';
             toast.error(message);
+        }
+    };
+
+    // Returns the import summary so the modal can render the per-row breakdown.
+    const handleBulkImport = async (payload) => {
+        try {
+            const data = await frontendApi.post('/api/admin/users/bulk-import', payload);
+            const created = data?.summary?.created ?? 0;
+            if (created > 0) {
+                toast.success(`Imported ${created} student${created === 1 ? '' : 's'}`);
+                fetchUsers();
+            } else {
+                toast('No new students to add \u2014 they all exist already');
+            }
+            return data;
+        } catch (error) {
+            const message = error?.message || 'Failed to import students';
+            toast.error(message);
+            throw error;
         }
     };
 
@@ -127,13 +149,22 @@ const UsersPage = () => {
                             Manage user accounts and permissions
                         </p>
                     </div>
-                    <button
-                        onClick={() => setShowUserModal(true)}
-                        className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                    >
-                        <AddRounded className="mr-2" />
-                        Add User
-                    </button>
+                    <div className="mt-4 sm:mt-0 flex items-center gap-3">
+                        <button
+                            onClick={() => setShowBulkImportModal(true)}
+                            className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                        >
+                            <UploadFileRounded className="mr-2" />
+                            Import Excel
+                        </button>
+                        <button
+                            onClick={() => setShowUserModal(true)}
+                            className="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                        >
+                            <AddRounded className="mr-2" />
+                            Add User
+                        </button>
+                    </div>
                 </div>
 
                 {/* Filters */}
@@ -203,6 +234,15 @@ const UsersPage = () => {
                             setEditingUser(null);
                         }}
                         onSubmit={editingUser ? handleUpdateUser : handleCreateUser}
+                    />
+                )}
+
+                {/* Bulk Import Modal */}
+                {showBulkImportModal && (
+                    <BulkImportModal
+                        isOpen={showBulkImportModal}
+                        onClose={() => setShowBulkImportModal(false)}
+                        onImported={handleBulkImport}
                     />
                 )}
 
