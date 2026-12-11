@@ -1,0 +1,210 @@
+/* Mockup design tokens. Everything is scoped under .mk, so no existing page changes.
+   Light is the default; dark follows the system unless the toggle sets data-theme.
+   Text colours are chosen to pass WCAG AA (4.5:1) on --bg, --surface and --surface-2. */
+
+.mk {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --line: #dde2e9;
+  --ink: #0f172a;
+  --ink-2: #3f4a5c;
+  --ink-3: #5b6678;
+  /* Thapar navy: the one primary colour */
+  --pri: #102c57;
+  --pri-hover: #0a2045;
+  --on-pri: #ffffff;
+  --pri-ink: #143a73;
+  --pri-soft: #e6edf7;
+  --track: #d5dce6;
+  /* Brand red: destructive actions and "new" badges only */
+  --red: #b42625;
+  --red-soft: #fbe9e8;
+  --ok: #127034;
+  --ok-soft: #e4f4ea;
+  --warn: #8a5300;
+  --rail: #102c57;
+  --rail-ink: #c9d5e8;
+  --rail-ink-strong: #ffffff;
+  --rail-active: rgba(255, 255, 255, 0.12);
+  --hero-from: #102c57;
+  --hero-to: #1b3f78;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.05);
+  --focus: #2f6fdb;
+  color-scheme: light;
+}
+
+.mk[data-theme="dark"] {
+  --bg: #0b1220;
+  --surface: #111a2c;
+  --surface-2: #172238;
+  --line: #24314a;
+  --ink: #e7ecf4;
+  --ink-2: #b6c0d1;
+  --ink-3: #93a0b5;
+  --pri: #3a64b5;
+  --pri-hover: #4570c2;
+  --on-pri: #ffffff;
+  --pri-ink: #9dbcf2;
+  --pri-soft: #1a2b4b;
+  --track: #2a3954;
+  --red: #f0716b;
+  --red-soft: #3a1c22;
+  --ok: #4ccb7f;
+  --ok-soft: #14301f;
+  --warn: #f2b84b;
+  --rail: #0d1626;
+  --rail-ink: #a9b6cb;
+  --rail-ink-strong: #ffffff;
+  --rail-active: rgba(157, 188, 242, 0.14);
+  --hero-from: #13254a;
+  --hero-to: #1a3263;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --focus: #9dbcf2;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mk:not([data-theme="light"]) {
+    --bg: #0b1220;
+    --surface: #111a2c;
+    --surface-2: #172238;
+    --line: #24314a;
+    --ink: #e7ecf4;
+    --ink-2: #b6c0d1;
+    --ink-3: #93a0b5;
+    --pri: #3a64b5;
+    --pri-hover: #4570c2;
+    --on-pri: #ffffff;
+    --pri-ink: #9dbcf2;
+    --pri-soft: #1a2b4b;
+    --track: #2a3954;
+    --red: #f0716b;
+    --red-soft: #3a1c22;
+    --ok: #4ccb7f;
+    --ok-soft: #14301f;
+    --warn: #f2b84b;
+    --rail: #0d1626;
+    --rail-ink: #a9b6cb;
+    --rail-ink-strong: #ffffff;
+    --rail-active: rgba(157, 188, 242, 0.14);
+    --hero-from: #13254a;
+    --hero-to: #1a3263;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --focus: #9dbcf2;
+    color-scheme: dark;
+  }
+}
+
+.mk {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Logo swap: the navy wordmark on light surfaces, a white one on dark */
+.mk .mk-logo-dark { display: none; }
+.mk[data-theme="dark"] .mk-logo-light { display: none; }
+.mk[data-theme="dark"] .mk-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  .mk:not([data-theme="light"]) .mk-logo-light { display: none; }
+  .mk:not([data-theme="light"]) .mk-logo-dark { display: block; }
+}
+
+.mk :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+/* Each component selector is :where(.x):is(*, mk-el): specificity (0,0,1). That beats
+   Tailwind preflight's element rules (a, button, input { color/padding: inherit/0 })
+   because this file loads later, and loses to any utility class (0,1,0). */
+:where(.mk-card):is(*, mk-el) { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+:where(.mk-sub):is(*, mk-el) { background: var(--surface-2); }
+:where(.mk-line):is(*, mk-el) { border-color: var(--line); }
+:where(.mk-ink):is(*, mk-el) { color: var(--ink); }
+:where(.mk-ink-2):is(*, mk-el) { color: var(--ink-2); }
+:where(.mk-ink-3):is(*, mk-el) { color: var(--ink-3); }
+:where(.mk-pri-ink):is(*, mk-el) { color: var(--pri-ink); }
+:where(.mk-red):is(*, mk-el) { color: var(--red); }
+:where(.mk-ok):is(*, mk-el) { color: var(--ok); }
+
+:where(.mk-btn):is(*, mk-el) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  height: 2.5rem; padding: 0 1rem; border-radius: 10px; font-weight: 500; font-size: 0.875rem;
+  white-space: nowrap; transition: background-color 120ms, border-color 120ms;
+}
+:where(.mk-btn-lg):is(*, mk-el) { height: 2.875rem; padding: 0 1.25rem; font-size: 0.9375rem; }
+:where(.mk-btn-sm):is(*, mk-el) { height: 2.125rem; padding: 0 0.75rem; font-size: 0.8125rem; border-radius: 8px; }
+:where(.mk-btn-pri):is(*, mk-el) { background: var(--pri); color: var(--on-pri); }
+:where(.mk-btn-pri):is(*, mk-el):hover { background: var(--pri-hover); }
+:where(.mk-btn-sec):is(*, mk-el) { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+:where(.mk-btn-sec):is(*, mk-el):hover { background: var(--surface-2); }
+:where(.mk-btn-ghost):is(*, mk-el) { color: var(--ink-2); }
+:where(.mk-btn-ghost):is(*, mk-el):hover { background: var(--surface-2); color: var(--ink); }
+:where(.mk-btn-danger):is(*, mk-el) { color: var(--red); border: 1px solid var(--line); background: var(--surface); }
+:where(.mk-btn-onhero):is(*, mk-el) { background: #ffffff; color: #102c57; }
+:where(.mk-btn-onhero):is(*, mk-el):hover { background: #e6edf7; }
+:where(.mk-btn-hero-ghost):is(*, mk-el) { color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); }
+:where(.mk-btn-hero-ghost):is(*, mk-el):hover { background: rgba(255, 255, 255, 0.1); }
+:where(.mk-icon-btn):is(*, mk-el) {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;
+  border-radius: 10px; color: var(--ink-2);
+}
+:where(.mk-icon-btn):is(*, mk-el):hover { background: var(--surface-2); color: var(--ink); }
+
+:where(.mk-chip):is(*, mk-el) {
+  display: inline-flex; align-items: center; gap: 0.25rem; height: 1.5rem; padding: 0 0.5rem;
+  border-radius: 6px; font-size: 0.75rem; font-weight: 500; background: var(--surface-2); color: var(--ink-2);
+}
+:where(.mk-chip-pri):is(*, mk-el) { background: var(--pri-soft); color: var(--pri-ink); }
+:where(.mk-chip-new):is(*, mk-el) { background: var(--red-soft); color: var(--red); }
+:where(.mk-chip-ok):is(*, mk-el) { background: var(--ok-soft); color: var(--ok); }
+
+:where(.mk-filter):is(*, mk-el) {
+  display: inline-flex; align-items: center; gap: 0.375rem; height: 2.25rem; padding: 0 0.875rem;
+  border-radius: 999px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink-2);
+}
+:where(.mk-filter):is(*, mk-el)[aria-pressed="true"] { background: var(--pri); border-color: var(--pri); color: var(--on-pri); }
+
+:where(.mk-bar):is(*, mk-el) { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
+:where(.mk-bar):is(*, mk-el) > span { display: block; height: 100%; border-radius: inherit; background: var(--pri); }
+.mk[data-theme="dark"] .mk-bar > span { background: var(--pri-ink); }
+@media (prefers-color-scheme: dark) { .mk:not([data-theme="light"]) .mk-bar > span { background: var(--pri-ink); } }
+
+:where(.mk-input):is(*, mk-el) {
+  height: 2.75rem; width: 100%; border-radius: 10px; padding: 0 0.875rem; font-size: 0.875rem;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+}
+:where(.mk-input):is(*, mk-el)::placeholder { color: var(--ink-3); }
+:where(.mk-input):is(*, mk-el):focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent; }
+textarea.mk-input { height: auto; padding-top: 0.625rem; padding-bottom: 0.625rem; }
+
+:where(.mk-rail):is(*, mk-el) { background: var(--rail); color: var(--rail-ink); }
+:where(.mk-rail):is(*, mk-el) a:hover { background: rgba(255, 255, 255, 0.07); }
+:where(.mk-rail):is(*, mk-el) .is-active { background: var(--rail-active); color: var(--rail-ink-strong); }
+:where(.mk-rail-sep):is(*, mk-el) { border-color: rgba(255, 255, 255, 0.1); }
+
+:where(.mk-hero):is(*, mk-el) { background: linear-gradient(120deg, var(--hero-from), var(--hero-to)); color: #ffffff; }
+
+:where(.mk-tabbar):is(*, mk-el) { background: var(--surface); border-top: 1px solid var(--line); }
+:where(.mk-tabbar):is(*, mk-el) > * { color: var(--ink-3); }
+:where(.mk-tabbar):is(*, mk-el) > .is-active { color: var(--pri-ink); }
+
+:where(.mk-row):is(*, mk-el):hover { background: var(--surface-2); }
+:where(.mk-row):is(*, mk-el).is-current { background: var(--pri-soft); }
+
+:where(.mk-kbd):is(*, mk-el) {
+  display: inline-flex; align-items: center; height: 1.375rem; padding: 0 0.375rem; border-radius: 5px;
+  font-size: 0.6875rem; font-weight: 500; color: var(--ink-3); border: 1px solid var(--line); background: var(--surface-2);
+}
+
+:where(.mk-placeholder):is(*, mk-el) {
+  border: 1.5px dashed var(--line); border-radius: 14px; background: repeating-linear-gradient(
+    -45deg, transparent, transparent 10px, var(--surface-2) 10px, var(--surface-2) 11px);
+}
+
+:where(.mk-scrim):is(*, mk-el) { background: rgba(5, 10, 20, 0.55); }
+
+:where(.mk-no-scrollbar):is(*, mk-el) { scrollbar-width: none; }
+:where(.mk-no-scrollbar):is(*, mk-el)::-webkit-scrollbar { display: none; }
