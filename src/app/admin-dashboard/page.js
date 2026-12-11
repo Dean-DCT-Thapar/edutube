@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import { redirectToLogin } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import AdminLayout from '../component/AdminLayout';
 import DashboardStats from '../component/DashboardStats';
@@ -22,7 +24,7 @@ export default function AdminDashboard() {
 
         console.log('Calling /api/verify-auth...');
         // Verify authentication using cookies
-        frontendApi.verifyAuth()
+        verifyAuthOnce()
             .then((authResponse) => {
                 console.log('Auth response received:', authResponse);
                 if (authResponse.status === 200) {
@@ -62,9 +64,9 @@ export default function AdminDashboard() {
                 const errorMessage = error.response?.data?.message || error.message || 'Please login to continue';
                 toast.error(errorMessage, {id: loadingToast});
                 
-                if (error.response?.status === 401 || error.response?.status === 403) {
-                    console.log('Redirecting to login due to auth error');
-                    router.push('/login');
+                if (isSignedOutError(error)) {
+                    // Not signed in: sign in, then come back here.
+                    redirectToLogin(router);
                 } else {
                     console.log('Setting loading to false due to non-auth error');
                     setLoading(false);

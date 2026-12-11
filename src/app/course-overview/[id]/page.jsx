@@ -9,6 +9,7 @@ import Footer from '../../component/Footer';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/utils/apiConfig';
 import { isAuthenticated } from '@/utils/auth';
+import { redirectToLogin } from '@/utils/loginRedirect';
 import {
     PlayCircleOutlineRounded,
     SchoolRounded,
@@ -111,9 +112,8 @@ export default function CourseOverview() {
             // Check authentication first - now async
             const authenticated = await isAuthenticated();
             if (!authenticated) {
-                sessionStorage.setItem('returnUrl', window.location.pathname);
                 toast.error('Please login to enroll in courses');
-                router.push('/login');
+                redirectToLogin(router);
                 return;
             }
 
@@ -139,9 +139,8 @@ export default function CourseOverview() {
             
             // Handle specific error cases
             if (error.response?.status === 401 || error.status === 401) {
-                sessionStorage.setItem('returnUrl', window.location.pathname);
                 toast.error('Please login to enroll in courses');
-                router.push('/login');
+                redirectToLogin(router);
             } else if (error.response?.status === 400 || error.status === 400) {
                 toast.error(error.data?.message || error.response?.data?.message || 'Already enrolled in this course');
             } else if (error.message) {

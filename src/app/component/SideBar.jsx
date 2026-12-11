@@ -9,9 +9,15 @@ import PersonIcon from '@mui/icons-material/Person';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
+import LoginRounded from '@mui/icons-material/LoginRounded';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import SignInLink from './SignInLink';
+
+// Pages that only make sense with an account; guests don't see them in the menu.
+const SIGNED_IN_ONLY = new Set(['/profile', '/watchHistory']);
 
 const SideBar = () => {
   const SIDEBAR_COLLAPSED_KEY = 'studentSidebarCollapsed';
@@ -26,8 +32,17 @@ const SideBar = () => {
     return window.innerWidth < 1024;
   });
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isGuest, setIsGuest] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+
+  useEffect(() => {
+    let cancelled = false;
+    verifyAuthOnce()
+      .then(() => { if (!cancelled) setIsGuest(false); })
+      .catch((error) => { if (!cancelled && isSignedOutError(error)) setIsGuest(true); });
+    return () => { cancelled = true; };
+  }, []);
 
 
   // Handle hydration and initial setup
@@ -93,7 +108,7 @@ const SideBar = () => {
     window.dispatchEvent(new CustomEvent('sidebarState', { detail: false }));
   };
 
-  const navItems = [
+  const allNavItems = [
     {
       href: '/dashboard',
       icon: HomeIcon,
@@ -125,6 +140,7 @@ const SideBar = () => {
       description: 'Recently viewed content'
     }
   ];
+  const navItems = isGuest ? allNavItems.filter((item) => !SIGNED_IN_ONLY.has(item.href)) : allNavItems;
 
   const isActiveLink = (href) => {
     return pathname === href;
@@ -219,6 +235,17 @@ const SideBar = () => {
         {/* Footer */}
         {isOpen && (
           <div className="p-4 border-t border-solid border-primary-700 opacity-0 animate-[fadeIn_0.5s_ease-in-out_forwards]">
+            {isGuest ? (
+            <SignInLink
+              onClick={closeSidebar}
+              className="w-full flex items-center p-3 rounded-lg text-primary-200 hover:bg-primary-700 hover:text-white transition-all duration-200 group mb-3"
+            >
+              <LoginRounded className="w-5 h-5 flex-shrink-0 text-primary-300 group-hover:text-white transition-colors duration-200" />
+              <div className="ml-3">
+                <div className="font-medium text-sm">Sign in</div>
+              </div>
+            </SignInLink>
+            ) : (
             <button
               onClick={async () => {
                 const logoutToast = toast.loading('Logging out...', { id: 'logout' });
@@ -237,6 +264,7 @@ const SideBar = () => {
                 <div className="font-medium text-sm">Log Out</div>
               </div>
             </button>
+            )}
             <div className="text-xs text-primary-300 text-center">
               <p>&copy; {new Date().getFullYear()} Thapar University</p>
               <p className="mt-1">Educational Platform</p>
@@ -245,6 +273,15 @@ const SideBar = () => {
         )}
         {!isOpen && (
           <div className="p-2 border-t border-solid border-primary-700">
+            {isGuest ? (
+            <SignInLink
+              onClick={closeSidebar}
+              className="w-full flex items-center justify-center p-3 rounded-lg text-primary-200 hover:bg-primary-700 hover:text-white transition-all duration-200"
+              title="Sign in"
+            >
+              <LoginRounded className="w-5 h-5" />
+            </SignInLink>
+            ) : (
             <button
               onClick={async () => {
                 const logoutToast = toast.loading('Logging out...', { id: 'logout' });
@@ -261,6 +298,7 @@ const SideBar = () => {
             >
               <LogoutRounded className="w-5 h-5" />
             </button>
+            )}
           </div>
         )}
       </aside>

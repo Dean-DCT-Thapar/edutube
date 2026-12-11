@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation'
 import frontendApi from '@/utils/frontendApiClient'
 import toast from 'react-hot-toast'
 import { safeInternalPath } from '@/utils/safeRedirect'
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus'
+import LoginRounded from '@mui/icons-material/LoginRounded'
+import SignInLink from './SignInLink'
 import {
   AVATAR_UPDATED_EVENT,
   getInitials,
@@ -57,6 +60,8 @@ const TopBar = ({ name, avatar }) => {
     return localStorage.getItem('studentSidebarCollapsed') !== 'true';
   });
   const [authContext, setAuthContext] = React.useState(() => readIdentityCache());
+  // 'unknown' until verify-auth answers, then 'user' or 'guest' (no session).
+  const [authState, setAuthState] = React.useState('unknown');
   const [exitingMode, setExitingMode] = React.useState(false);
   const [isReadyForTransitions, setIsReadyForTransitions] = React.useState(false);
   const [avatarVariant, setAvatarVariant] = React.useState('sunset');
@@ -80,8 +85,9 @@ const TopBar = ({ name, avatar }) => {
   }, []);
 
   React.useEffect(() => {
-    frontendApi.verifyAuth()
+    verifyAuthOnce()
       .then(async (auth) => {
+        setAuthState('user');
         setAuthContext(auth);
         writeIdentityCache(auth);
         try {
@@ -94,8 +100,16 @@ const TopBar = ({ name, avatar }) => {
           // Keep deterministic/local fallback on avatar fetch failures.
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        if (isSignedOutError(error)) {
+          // No session: drop any identity cached by an earlier visitor.
+          setAuthState('guest');
+          setAuthContext(null);
+          writeIdentityCache(null);
+          return;
+        }
         // Keep cached identity on transient auth fetch failures to prevent UI flicker.
+        setAuthState('user');
       });
   }, []);
 
@@ -170,7 +184,7 @@ const TopBar = ({ name, avatar }) => {
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <Link href="/dashboard" className="flex items-center space-x-3 group">
+          <Link href={authState === 'guest' ? '/' : '/dashboard'} className="flex items-center space-x-3 group">
             <img 
               src="/main-site-logo.svg" 
               alt="EduTube Logo" 
@@ -182,9 +196,17 @@ const TopBar = ({ name, avatar }) => {
           </Link>
         </div>
 
-        {/* Right section - User info */}
+        {/* Right section - User info, or Sign in for guests */}
         <div className="flex items-center space-x-4">
-          {/* User avatar and profile link */}
+          {authState === 'guest' ? (
+            <SignInLink className="inline-flex items-center px-3 py-2 sm:px-4 rounded-lg bg-primary-800 text-white text-sm font-medium hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 transition-colors duration-200">
+              <LoginRounded className="w-5 h-5 mr-1.5" />
+              Sign in
+            </SignInLink>
+          ) : authState === 'unknown' && !authContext ? (
+            // Same footprint as the avatar while we find out who this is.
+            <div className="h-8 w-8 sm:h-10 sm:w-10 m-2" aria-hidden="true" />
+          ) : (
           <Link 
             href="/profile" 
             className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100 transition-colors duration-200 group"
@@ -212,6 +234,7 @@ const TopBar = ({ name, avatar }) => {
               </div>
             )}
           </Link>
+          )}
         </div>
       </div>
       {authContext?.viewMode?.active && (
