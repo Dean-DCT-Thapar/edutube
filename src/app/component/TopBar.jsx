@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import frontendApi from '@/utils/frontendApiClient'
 import toast from 'react-hot-toast'
+import { safeInternalPath } from '@/utils/safeRedirect'
 import {
   AVATAR_UPDATED_EVENT,
   getInitials,
@@ -227,9 +228,9 @@ const TopBar = ({ name, avatar }) => {
                     const response = await frontendApi.stopStudentViewMode();
                     toast.success('Exited student view mode');
                     const returnTo = typeof window !== 'undefined'
-                      ? new URLSearchParams(window.location.search).get('returnTo')
+                      ? safeInternalPath(new URLSearchParams(window.location.search).get('returnTo'))
                       : null;
-                    if (returnTo && returnTo.startsWith('/')) {
+                    if (returnTo) {
                       router.push(returnTo);
                     } else if (response.actualRole === 'admin') {
                       router.push('/admin-dashboard');

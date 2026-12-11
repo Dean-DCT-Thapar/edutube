@@ -7,6 +7,7 @@ export async function POST(request) {
     try {
         const cookieStore = await cookies();
         const token = cookieStore.get('adminToken') || cookieStore.get('accessToken');
+        const refreshToken = cookieStore.get('refreshToken');
 
         if (!token) {
             return NextResponse.json({ status: 401, message: 'Please login to continue', meaning: 'No token found' }, { status: 401 });
@@ -29,7 +30,10 @@ export async function POST(request) {
             },
             {
                 headers: {
-                    Authorization: `Bearer ${token.value}`
+                    Authorization: `Bearer ${token.value}`,
+                    // The backend signs out every other session and keeps this one, which it
+                    // recognises by its refresh token.
+                    ...(refreshToken ? { Cookie: `refreshToken=${refreshToken.value}` } : {})
                 }
             }
         );

@@ -6,8 +6,6 @@ import { SchoolRounded, LoginRounded } from '@mui/icons-material';
 import frontendApi from '@/utils/frontendApiClient';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import AdminLoginHelper from '../component/AdminLoginHelper';
-import AdminDebugHelper from '../component/AdminDebugHelper';
 import Link from 'next/link';
 
 export default function Page() {
@@ -249,12 +247,6 @@ export default function Page() {
         </div>
       </div>
       
-      {/* Admin Login Helper for Development */}
-      {/* <AdminLoginHelper /> */}
-      
-      {/* Debug Helper for Troubleshooting */}
-      {/* <AdminDebugHelper /> */}
-
       {isForgotModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center px-4"
