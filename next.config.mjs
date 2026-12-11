@@ -1,4 +1,4 @@
-/** Delegates media-related features to YouTube iframes (Permissions-Policy on all routes). */
+/** Delegates media + storage access to YouTube embeds (parent policy must allow cross-origin features). */
 const PERMISSIONS_POLICY =
   'accelerometer=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), ' +
   'autoplay=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), ' +
@@ -6,7 +6,15 @@ const PERMISSIONS_POLICY =
   'gyroscope=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), ' +
   'microphone=(), midi=(), payment=(), publickey-credentials-get=(), usb=(), serial=(), bluetooth=(), magnetometer=(), ' +
   'encrypted-media=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), ' +
-  'picture-in-picture=(self "https://www.youtube.com" "https://www.youtube-nocookie.com")';
+  'picture-in-picture=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), ' +
+  'storage-access=(self "https://www.youtube.com" "https://www.youtube-nocookie.com")';
+
+/** Allow YouTube iframe + nested player frames (googlevideo, gstatic, etc.). */
+const YOUTUBE_FRAME_CSP =
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com " +
+  'https://*.youtube.com https://*.google.com https://*.googlevideo.com https://*.gstatic.com; ' +
+  "child-src 'self' https://www.youtube.com https://www.youtube-nocookie.com " +
+  'https://*.youtube.com https://*.google.com https://*.googlevideo.com https://*.gstatic.com';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -32,7 +40,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; child-src 'self' https://www.youtube.com https://www.youtube-nocookie.com"
+            value: YOUTUBE_FRAME_CSP,
           }
         ]
       }

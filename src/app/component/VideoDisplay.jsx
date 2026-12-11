@@ -1,27 +1,56 @@
-import React, { useState, useEffect, useRef } from 'react';
+'use client';
+
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import YouTube from 'react-youtube';
 import frontendApi from '@/utils/frontendApiClient';
 
-const VideoDisplay = (props) => {
-  // Early return if essential props are missing
-  if (!props || !props.video_code) {
-    console.warn('VideoDisplay: Missing required props');
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="text-red-600">
-          Error: Video cannot be loaded. Missing required data.
-        </div>
-      </div>
-    );
+/** YouTube IFrame API error codes (YT.PlayerError). */
+function describeYouTubeError(code) {
+  switch (code) {
+    case 2:
+      return 'Invalid request (bad video id or player parameters).';
+    case 5:
+      return 'HTML5 player error — often fixed by updating the browser, allowing third‑party cookies for youtube.com, or trying another network.';
+    case 100:
+      return 'Video unavailable or private.';
+    case 101:
+    case 150:
+      return 'Playback is not allowed in embedded players for this video (owner restriction or policy), even if “embedding” looks enabled in Studio.';
+    default:
+      return 'Unknown player error.';
   }
+}
 
+const VideoDisplay = (props) => {
   const [player, setPlayer] = useState(null);
   const containerRef = useRef(null);
   const lastSentRef = useRef(0);
   const [resumeProgress, setResumeProgress] = useState(0); // Store progress percentage
   const [playerReady, setPlayerReady] = useState(false);
   const [playerError, setPlayerError] = useState(null);
-  const embedOrigin = typeof window !== 'undefined' ? window.location.origin : undefined;
+  /** Set synchronously in onError so pending seek timers skip before React re-renders. */
+  const blockResumeSeekRef = useRef(false);
+
+  const youtubeOpts = useMemo(() => {
+    // IFrame API: `origin` must be the parent page origin (not youtube.com) or postMessage can fail.
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : undefined;
+    return {
+      height: '100%',
+      width: '100%',
+      host: 'https://www.youtube.com',
+      playerVars: {
+        rel: 0,
+        autoplay: 0,
+        modestbranding: 1,
+        controls: 1,
+        playsinline: 1,
+        iv_load_policy: 3,
+        enablejsapi: 1,
+        ...(origin ? { origin } : {}),
+      },
+    };
+  }, []);
 
   const sendWatchHistory = async () => {
     if (!player) return;
@@ -146,64 +175,54 @@ const VideoDisplay = (props) => {
   // Reset error state when switching videos.
   useEffect(() => {
     setPlayerError(null);
+    blockResumeSeekRef.current = false;
   }, [props?.video_code, props?.lec_id]);
 
-  // Handle seeking to the correct position when player is ready
+  // Resume playback position after load (do not seek after embed errors — player may be torn down).
   useEffect(() => {
-    console.log('Seek useEffect triggered:', { 
-      hasPlayer: !!player, 
-      playerReady, 
-      resumeProgress 
-    });
-    
-    if (player && playerReady && resumeProgress > 0) {
-      console.log('Starting seek timer...');
-      const seekTimer = setTimeout(() => {
-        try {
-          console.log('Attempting to seek...');
-          
-          // Additional safety check
-          if (!player || typeof player.getDuration !== 'function' || typeof player.seekTo !== 'function') {
-            console.warn('Player not properly initialized for seeking');
-            return;
-          }
-          
-          console.log('Player methods verified, getting duration...');
-          
-          // Calculate time using actual video duration
-          const actualDuration = player.getDuration();
-          console.log('Actual video duration:', actualDuration);
-          
-          if (actualDuration && actualDuration > 0) {
-            const seekTime = (resumeProgress / 100) * actualDuration;
-            console.log('Calculated seek time from', resumeProgress, '% of', actualDuration, 'seconds =', seekTime, 'seconds');
-            console.log('Seeking to time:', seekTime, 'seconds');
-            player.seekTo(seekTime, true);
-            console.log('Seek command sent successfully');
-          } else {
-            console.warn('Could not get video duration for progress calculation, duration:', actualDuration);
-          }
-        } catch (error) {
-          console.error('Error seeking to resume position:', error);
-          console.error('Error stack:', error.stack);
-        }
-      }, 1500); // Give the player more time to fully load
-      
-      // Cleanup timer on unmount
-      return () => {
-        console.log('Cleaning up seek timer');
-        clearTimeout(seekTimer);
-      };
-    } else {
-      console.log('Seek conditions not met:', {
-        hasPlayer: !!player,
-        playerReady,
-        resumeProgress
-      });
+    if (playerError || blockResumeSeekRef.current) {
+      return;
     }
-  }, [player, playerReady, resumeProgress]);
+    if (!player || !playerReady || resumeProgress <= 0) {
+      return;
+    }
+
+    const seekTimer = setTimeout(() => {
+      try {
+        if (blockResumeSeekRef.current) {
+          return;
+        }
+        if (!player || typeof player.getDuration !== 'function' || typeof player.seekTo !== 'function') {
+          return;
+        }
+        const actualDuration = player.getDuration();
+        if (!actualDuration || actualDuration <= 0) {
+          return;
+        }
+        const seekTime = (resumeProgress / 100) * actualDuration;
+        player.seekTo(seekTime, true);
+      } catch (error) {
+        console.error('Error seeking to resume position:', error);
+      }
+    }, 1500);
+
+    return () => {
+      clearTimeout(seekTimer);
+    };
+  }, [player, playerReady, resumeProgress, playerError]);
 
   // Save the YouTube player instance when it's ready.
+  // Hooks must run unconditionally (avoid React #418 hydration errors).
+  if (!props?.video_code) {
+    return (
+      <div className="flex flex-col gap-5 w-full h-full">
+        <div className="text-red-600">
+          Error: Video cannot be loaded. Missing required data.
+        </div>
+      </div>
+    );
+  }
+
   const onPlayerReady = (event) => {
     console.log('Player ready event received');
     try {
@@ -252,27 +271,15 @@ const VideoDisplay = (props) => {
               <YouTube 
                 key={`video-${props.video_code}-${props.lec_id || 'no-id'}`}
                 videoId={props.video_code}
-                opts={{
-                  height: '100%',
-                  width: '100%',
-                  // Standard youtube.com embed (not youtube-nocookie): nocookie isolates cookies, so users often
-                  // appear logged out in the player and YouTube shows "Sign in" for many videos even when embed is allowed.
-                  host: 'https://www.youtube.com',
-                  playerVars: {
-                    rel: 0,
-                    autoplay: 0,
-                    modestbranding: 1,
-                    controls: 1,
-                    playsinline: 1,
-                    iv_load_policy: 3,
-                    enablejsapi: 1,
-                    origin: embedOrigin,
-                  },
-                }}
+                opts={youtubeOpts}
                 onReady={onPlayerReady}
                 onError={(error) => {
-                  console.error('YouTube player error:', error);
-                  setPlayerError(error?.data || 'embed-error');
+                  const code = error?.data;
+                  console.error('YouTube player error:', code, error);
+                  blockResumeSeekRef.current = true;
+                  setPlayerReady(false);
+                  setPlayer(null);
+                  setPlayerError(typeof code === 'number' ? code : 'embed-error');
                 }}
                 onStateChange={(event) => {
                   console.log('YouTube player state changed:', event.data);
@@ -287,11 +294,18 @@ const VideoDisplay = (props) => {
               <div className="w-full h-full bg-gray-100 border border-gray-200 rounded-lg flex items-center justify-center p-4 sm:p-6">
                 <div className="max-w-xl text-center space-y-3">
                   <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                    YouTube is blocking playback in embedded mode
+                    {typeof playerError === 'number' && (playerError === 101 || playerError === 150)
+                      ? 'This video cannot be played in an embedded player'
+                      : 'YouTube could not start playback in the embedded player'}
                   </h3>
                   <p className="text-sm text-gray-600">
-                    This can happen when YouTube asks for an account verification check. Open the video directly, complete sign-in there if prompted, then return here.
+                    {typeof playerError === 'number'
+                      ? describeYouTubeError(playerError)
+                      : 'Try opening the video on YouTube, then use “Try again” here. If you use strict privacy / another browser, allow third‑party content for youtube.com or try Chrome for this page.'}
                   </p>
+                  {typeof playerError === 'number' && (
+                    <p className="text-xs text-gray-500">YouTube error code: {playerError}</p>
+                  )}
                   <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center">
                     <a
                       href={`https://www.youtube.com/watch?v=${props.video_code}`}
@@ -303,7 +317,10 @@ const VideoDisplay = (props) => {
                     </a>
                     <button
                       type="button"
-                      onClick={() => setPlayerError(null)}
+                      onClick={() => {
+                        blockResumeSeekRef.current = false;
+                        setPlayerError(null);
+                      }}
                       className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
                     >
                       Try Embed Again
