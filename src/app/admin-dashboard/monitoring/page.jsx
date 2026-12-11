@@ -47,9 +47,6 @@ export default function AdminMonitoringPage() {
               Open Grafana Home
             </a>
           </div>
-          <p className="text-xs text-gray-500 mt-3">
-            Default Grafana credentials: <span className="font-mono">admin/admin</span> (change in production).
-          </p>
         </div>
 
         <div className="bg-white border border-gray-200 rounded-lg p-6">
