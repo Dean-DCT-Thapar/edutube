@@ -1,0 +1,546 @@
+/* The app shell of direction A: sidebar (240px, or the 72px icon rail), top bar and phone drawer.
+   Ported from the approved mockups (edutube#6, src/app/mockups-a/a.css), with the tokens in
+   globals.css. Sizes are px on purpose: globals.css shrinks rem on phones.
+   Layout: phone < 768px (drawer), tablet 768-1099px (always the rail), wide >= 1100px
+   (full sidebar, or the rail when collapsed; data-side on <html>, remembered per browser). */
+
+/* A shell with .theme-light (teacher and admin pages until their redesign) stays light. */
+html:has(.a-shell:not(.theme-light)),
+html:has(.a-shell:not(.theme-light)) body {
+  background: var(--bg);
+}
+:root[data-theme="dark"]:has(.a-shell:not(.theme-light)) {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):has(.a-shell:not(.theme-light)) {
+    color-scheme: dark;
+  }
+}
+
+.a-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+/* Zero specificity (all inside :where), so the page's own Tailwind classes always win.
+   Tailwind's preflight already resets links and buttons. */
+:where(.a-side, .a-drawer, .a-top) :where(button) {
+  cursor: pointer;
+}
+:where(.a-side, .a-drawer, .a-top) :where(*:focus) {
+  outline: none;
+}
+:where(.a-side, .a-drawer, .a-top) :where(*:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+:where(.a-side, .a-drawer, .a-top) :where(a, button, input) {
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+/* ---------- Sidebar ---------- */
+.a-side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  padding: 0 12px 16px;
+  scrollbar-width: thin;
+}
+.a-side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 2px;
+  margin-bottom: 4px;
+}
+.a-side-logo {
+  display: block;
+}
+.a-logo {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+.a-logo-dark {
+  display: none;
+}
+:root[data-theme="dark"] .a-shell:not(.theme-light) .a-logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .a-shell:not(.theme-light) .a-logo-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .a-shell:not(.theme-light) .a-logo-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .a-shell:not(.theme-light) .a-logo-dark {
+    display: block;
+  }
+}
+
+.a-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.a-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--nav-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: left;
+}
+.a-nav-item > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-nav-item:hover {
+  background: var(--hover);
+}
+.a-nav-item[aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-fill);
+}
+.a-nav-item svg.MuiSvgIcon-root {
+  font-size: 20px;
+  flex: none;
+}
+.a-nav-label {
+  padding: 16px 10px 6px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.a-nav-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 10px 10px;
+}
+.a-mono {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-badge);
+  font-size: 9.5px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #102c57;
+}
+
+/* ---------- Top bar ---------- */
+.a-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.a-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bg);
+}
+.a-top-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 24px;
+}
+.a-top-logo,
+.a-icon-btn.a-menu-btn {
+  display: none;
+}
+.a-search {
+  position: relative;
+  flex: 1;
+  max-width: 520px;
+}
+.a-search input {
+  width: 100%;
+  height: 36px;
+  padding: 0 40px 0 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.a-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.a-search input::placeholder {
+  color: var(--text-3);
+}
+.a-shell .a-search input:focus,
+.a-shell .a-search input:focus-visible {
+  border-color: var(--focus);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.a-search > svg {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  font-size: 20px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.a-kbd {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-badge);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.a-top-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.a-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--r-control);
+  color: var(--text);
+}
+.a-icon-btn:hover {
+  background: var(--hover);
+}
+.a-icon-btn svg.MuiSvgIcon-root {
+  font-size: 20px;
+}
+.a-icon-btn.a-search-btn {
+  display: none;
+}
+.a-when-dark {
+  display: none !important;
+}
+:root[data-theme="dark"] .a-when-dark {
+  display: inline-block !important;
+}
+:root[data-theme="dark"] .a-when-light {
+  display: none !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .a-when-dark {
+    display: inline-block !important;
+  }
+  :root:not([data-theme="light"]) .a-when-light {
+    display: none !important;
+  }
+}
+.a-me {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 50%;
+}
+.a-me-slot {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+}
+
+/* Admin or teacher looking at the student pages */
+.a-viewmode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 24px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text);
+}
+
+/* ---------- Buttons (the shell's few) ---------- */
+.a-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.a-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.a-btn svg.MuiSvgIcon-root {
+  font-size: 18px;
+}
+.a-shell .a-btn-primary {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+.a-shell .a-btn-primary:hover {
+  background: var(--primary-hover);
+}
+.a-shell .a-btn-secondary {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.a-shell .a-btn-secondary:hover {
+  background: var(--hover);
+}
+.a-btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* ---------- Content ---------- */
+.a-content {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 24px 48px;
+  max-width: 1680px;
+}
+/* Pages not yet redesigned (D3-D8 restyle them): their own padding, light look and old
+   background, in both themes, so nothing on them turns unreadable in dark mode. */
+.a-content.a-legacy {
+  max-width: none;
+  padding: 0;
+  background: #fafafa;
+  color: #1a202c;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* A page that fills the screen and scrolls inside its own panes (the lecture page). */
+.a-shell.a-fill {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.a-fill > .a-main {
+  height: 100%;
+  min-height: 0;
+}
+.a-fill .a-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- Drawer (phone; tablets open it from the rail) ---------- */
+.a-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 40;
+}
+.a-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 264px;
+  max-width: calc(100vw - 56px);
+  z-index: 50;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+.a-drawer > .a-side {
+  height: 100%;
+  border-right: 0;
+}
+
+/* ---------- The icon rail (72px) ---------- */
+@media (max-width: 1099px) and (min-width: 768px) {
+  .a-shell {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .a-shell > .a-side {
+    padding: 0 4px;
+    scrollbar-width: none;
+  }
+  .a-shell > .a-side .a-side-head {
+    justify-content: center;
+    padding: 0;
+    margin-bottom: 0;
+  }
+  .a-shell > .a-side .a-side-logo,
+  .a-shell > .a-side .a-nav-label,
+  .a-shell > .a-side .a-nav-sep,
+  .a-shell > .a-side .a-nav-courses {
+    display: none;
+  }
+  .a-shell > .a-side .a-nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 2px;
+    font-size: 10px;
+    line-height: 12px;
+  }
+  .a-shell > .a-side .a-nav-item > span:last-child {
+    max-width: 100%;
+  }
+  .a-shell > .a-side .a-nav-item svg.MuiSvgIcon-root {
+    font-size: 22px;
+  }
+  .a-shell .a-top-logo {
+    display: block;
+  }
+}
+@media (min-width: 1100px) {
+  :root[data-side="rail"] .a-shell {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  :root[data-side="rail"] .a-shell > .a-side {
+    padding: 0 4px;
+    scrollbar-width: none;
+  }
+  :root[data-side="rail"] .a-shell > .a-side .a-side-head {
+    justify-content: center;
+    padding: 0;
+    margin-bottom: 0;
+  }
+  :root[data-side="rail"] .a-shell > .a-side .a-side-logo,
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-label,
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-sep,
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-courses {
+    display: none;
+  }
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 2px;
+    font-size: 10px;
+    line-height: 12px;
+  }
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-item > span:last-child {
+    max-width: 100%;
+  }
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-item svg.MuiSvgIcon-root {
+    font-size: 22px;
+  }
+  :root[data-side="rail"] .a-shell .a-top-logo {
+    display: block;
+  }
+}
+
+/* ---------- Phone: menu button + drawer, no bottom tabs ---------- */
+@media (max-width: 767px) {
+  .a-shell {
+    display: block;
+  }
+  .a-shell > .a-side {
+    display: none;
+  }
+  .a-top-row {
+    padding: 0 8px 0 4px;
+    gap: 4px;
+    height: 52px;
+  }
+  .a-icon-btn.a-menu-btn,
+  .a-top-logo {
+    display: inline-grid;
+  }
+  .a-top-logo .a-logo {
+    height: 22px;
+  }
+  .a-search {
+    display: none;
+  }
+  .a-icon-btn.a-search-btn {
+    display: inline-grid;
+  }
+  .a-viewmode {
+    padding: 8px 16px;
+  }
+  .a-content {
+    padding: 4px 16px 40px;
+  }
+}
+
+/* ---------- Avatars: a ringed circle ---------- */
+.a-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+.a-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.a-avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--ring);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.a-side, .a-drawer, .a-top) * {
+    transition: none !important;
+  }
+}
