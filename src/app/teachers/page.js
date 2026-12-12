@@ -4,9 +4,7 @@ import { useState, useEffect } from "react";
 import frontendApi from '@/utils/frontendApiClient';
 import Link from "next/link";
 import toast from "react-hot-toast";
-import TopBar from '../component/TopBar';
-import SideBar from '../component/SideBar';
-import Footer from '../component/Footer';
+import AppShell from '../component/shell/AppShell';
 import {
   PersonRounded,
   SearchRounded,
@@ -98,11 +96,8 @@ export default function TeachersPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <TopBar />
-      <div className="flex flex-1">
-        <SideBar />
-        <main className="flex-1 flex flex-col p-4 sm:p-6 lg:p-8">
+    <AppShell>
+      <div className="flex-1 flex flex-col p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto w-full flex-1">
       {/* Header - Mobile responsive */}
       <div className="mb-6 sm:mb-8">
@@ -251,9 +246,7 @@ export default function TeachersPage() {
         </div>
       )}
           </div>
-          <Footer />
-        </main>
       </div>
-    </div>
+    </AppShell>
   );
 }

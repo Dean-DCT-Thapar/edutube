@@ -6,9 +6,7 @@ import { useRouter } from 'next/navigation'
 import frontendApi from '@/utils/frontendApiClient';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
-import TopBar from '../component/TopBar'
-import SideBar from '../component/SideBar'
-import Footer from '../component/Footer'
+import AppShell from '../component/shell/AppShell'
 import Link from 'next/link'
 import { 
   PersonOutlined, 
@@ -117,29 +115,20 @@ const page = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <TopBar />
-        <div className="flex flex-1">
-          <SideBar />
-          <main className="flex-1 flex items-center justify-center">
+      <AppShell>
+        <div className="flex-1 flex items-center justify-center">
             <div className="text-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-700 mx-auto"></div>
               <p className="text-gray-600">Loading profile...</p>
             </div>
-          </main>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <TopBar name={userData?.name} />
-      
-      <div className="flex flex-1">
-        <SideBar />
-        
-        <main className="flex-1 flex flex-col transition-all duration-300 ease-in-out">
+    <AppShell name={userData?.name}>
+      <div className="flex-1 flex flex-col">
           <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 flex-1">
             
             {/* Profile Header - Mobile responsive */}
@@ -282,10 +271,8 @@ const page = () => {
               </button>
             </div>
           </div>
-          <Footer />
-        </main>
       </div>
-    </div>
+    </AppShell>
   )
 }
 
