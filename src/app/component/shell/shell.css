@@ -484,6 +484,11 @@ html:has(.a-shell:not(.theme-light)) body {
   .a-shell > .a-side {
     display: none;
   }
+  /* Without the grid the main column no longer stretches: keep short pages full height. */
+  .a-shell:not(.a-fill) > .a-main {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
   .a-top-row {
     padding: 0 8px 0 4px;
     gap: 4px;
