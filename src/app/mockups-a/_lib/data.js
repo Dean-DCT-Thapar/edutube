@@ -19,6 +19,14 @@ export const student = {
   avatar: { style: "notionists", seed: "john@example.com", neutral: true },
 };
 
+// The seed's admin account (edutube-backend/scripts/seed.js).
+export const admin = {
+  name: "System Administrator",
+  email: "admin@edutube.com",
+  role: "Admin",
+  avatar: { style: "initials", seed: "admin@edutube.com" },
+};
+
 export const teachers = [
   { id: 1, name: "Dr. Alice Johnson", dept: "CSED", avatar: { style: "notionists", seed: "alice@example.com", neutral: true } },
   { id: 2, name: "Prof. Neha Gupta", dept: "CSED", avatar: { style: "notionists", seed: "neha@example.com", neutral: true } },

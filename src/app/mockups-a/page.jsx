@@ -7,6 +7,7 @@ const VIEWS = [
   ["/mockups-a/course-overview/2", "Course overview", "Enrolled, part-watched (also /1, /7 not enrolled, /6 no lectures)"],
   ["/mockups-a/course_page/2?l=2.2", "Lecture page", "Player, byline, playlist"],
   ["/mockups-a/profile", "Profile", "Avatar picker: Initials, Lorelei, Notionists, shuffle (?style=lorelei&round=1)"],
+  ["/mockups-a/admin/courses/2", "Admin: edit course", "Thumbnail upload and 16:9 crop (?thumb=crop, ?thumb=custom)"],
 ];
 
 export default function MockupsAIndex() {
@@ -14,7 +15,8 @@ export default function MockupsAIndex() {
     <div style={{ maxWidth: 640, margin: "0 auto", padding: "48px 24px" }}>
       <h1 className="t-24">EduTube redesign, direction A</h1>
       <p className="muted" style={{ marginTop: 6 }}>
-        Student screens. Add ?theme=dark or ?theme=light to any page.
+        Student screens and the admin course page. Add ?theme=dark or ?theme=light to any page, and
+        ?side=rail or ?side=full to set the sidebar (the toggle remembers it per browser).
       </p>
       <dl className="a-dl" style={{ marginTop: 24 }}>
         {VIEWS.map(([href, name, note]) => (

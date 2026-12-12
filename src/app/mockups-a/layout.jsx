@@ -7,7 +7,8 @@ export const metadata = {
 };
 
 // ?theme=dark or ?theme=light forces a theme; otherwise the system setting wins.
-const THEME_SCRIPT = `(function(){try{var t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
+// The sidebar state (full or the collapsed rail) is remembered per browser; ?side= overrides it.
+const THEME_SCRIPT = `(function(){try{var q=new URLSearchParams(location.search),d=document.documentElement,t=q.get('theme');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);var s=q.get('side');if(s!=='rail'&&s!=='full')s=localStorage.getItem('edutube-sidebar');if(s==='rail'||s==='full')d.setAttribute('data-side',s);}catch(e){}})();`;
 
 export default function MockupsALayout({ children }) {
   return (

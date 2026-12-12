@@ -12,10 +12,19 @@ import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import MenuOutlined from "@mui/icons-material/MenuOutlined";
 import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
+import SpaceDashboardOutlined from "@mui/icons-material/SpaceDashboardOutlined";
+import VideoLibraryOutlined from "@mui/icons-material/VideoLibraryOutlined";
+import GroupOutlined from "@mui/icons-material/GroupOutlined";
+import InboxOutlined from "@mui/icons-material/InboxOutlined";
 import { Avatar, TINTS } from "./avatar";
-import { student, courses, enrolledIds, courseMonogram } from "./data";
+import { student, admin, courses, enrolledIds, courseMonogram } from "./data";
 
 export const BASE = "/mockups-a";
+
+// The sidebar's collapsed state (the 72px icon rail) is kept per browser, like YouTube.
+// layout.jsx applies it before first paint; ?side=rail or ?side=full overrides it.
+const SIDE_KEY = "edutube-sidebar";
+const WIDE = "(min-width: 1100px)";
 
 function Logo() {
   return (
@@ -37,17 +46,57 @@ function NavItem({ href, icon: Icon, label, active, children }) {
   );
 }
 
-function Sidebar({ active, withLogo = true }) {
+function MenuButton({ onClick, label, expanded, className = "a-side-toggle" }) {
+  return (
+    <button type="button" className={`a-icon-btn ${className}`} aria-label={label} aria-expanded={expanded} onClick={onClick}>
+      <MenuOutlined />
+    </button>
+  );
+}
+
+function SideHead({ onMenu, menuLabel, expanded }) {
+  return (
+    <div className="a-side-head">
+      <MenuButton onClick={onMenu} label={menuLabel} expanded={expanded} />
+      <Link href={`${BASE}/dashboard`} className="a-side-logo" aria-label="EduTube home">
+        <Logo />
+      </Link>
+    </div>
+  );
+}
+
+function AdminNav({ active }) {
+  return (
+    <>
+      <div className="a-nav">
+        <NavItem href="#" icon={SpaceDashboardOutlined} label="Overview" active={active === "overview"} />
+        <NavItem href={`${BASE}/admin/courses/2`} icon={VideoLibraryOutlined} label="Courses" active={active === "courses"} />
+        <NavItem href="#" icon={SchoolOutlined} label="Teachers" active={active === "teachers"} />
+        <NavItem href="#" icon={GroupOutlined} label="Students" active={active === "students"} />
+        <NavItem href="#" icon={InboxOutlined} label="Course requests" active={active === "requests"} />
+      </div>
+      <div className="a-nav-sep" />
+      <div className="a-nav">
+        <NavItem href="#" icon={PersonOutlineOutlined} label="Profile" active={active === "profile"} />
+        <NavItem href="#" icon={LogoutOutlined} label="Log out" />
+      </div>
+    </>
+  );
+}
+
+function Sidebar({ active, role, head }) {
   const mine = enrolledIds.map((id) => courses.find((c) => c.id === id));
+  if (role === "admin") {
+    return (
+      <nav className="a-side" aria-label="Main">
+        {head}
+        <AdminNav active={active} />
+      </nav>
+    );
+  }
   return (
     <nav className="a-side" aria-label="Main">
-      {withLogo && (
-        <div className="a-side-head">
-          <Link href={`${BASE}/dashboard`} aria-label="EduTube home">
-            <Logo />
-          </Link>
-        </div>
-      )}
+      {head}
       <div className="a-nav">
         <NavItem href={`${BASE}/dashboard`} icon={HomeOutlined} label="Home" active={active === "home"} />
         <NavItem href={`${BASE}/browse`} icon={ExploreOutlined} label="Browse" active={active === "browse"} />
@@ -93,35 +142,65 @@ function ThemeToggle() {
   );
 }
 
-export function Shell({ active, children }) {
+export function Shell({ active, role = "student", children }) {
   const [open, setOpen] = useState(false);
+  const [rail, setRail] = useState(false);
+  const user = role === "admin" ? admin : student;
+
   useEffect(() => {
-    // ?nav=open shows the phone drawer (for review screenshots).
-    if (new URLSearchParams(window.location.search).get("nav") === "open") setOpen(true);
+    // ?nav=open shows the drawer below 1100px (for review screenshots);
+    // wide screens keep the rail or full sidebar.
+    if (new URLSearchParams(window.location.search).get("nav") === "open" && !window.matchMedia(WIDE).matches) setOpen(true);
+    setRail(document.documentElement.getAttribute("data-side") === "rail");
   }, []);
+
+  // Wide screens: collapse to the rail or expand, and remember it. Narrower: open the drawer.
+  const toggle = () => {
+    if (!window.matchMedia(WIDE).matches) {
+      setOpen(true);
+      return;
+    }
+    const next = !rail;
+    setRail(next);
+    document.documentElement.setAttribute("data-side", next ? "rail" : "full");
+    try {
+      localStorage.setItem(SIDE_KEY, next ? "rail" : "full");
+    } catch {}
+  };
 
   return (
     <div className="a-shell">
-      <Sidebar active={active} />
+      <Sidebar
+        active={active}
+        role={role}
+        head={<SideHead onMenu={toggle} menuLabel={rail ? "Expand sidebar" : "Collapse sidebar"} expanded={!rail} />}
+      />
       {open && (
         <>
           <div className="a-scrim" onClick={() => setOpen(false)} />
           <div className="a-drawer">
-            <Sidebar active={active} />
+            <Sidebar
+              active={active}
+              role={role}
+              head={<SideHead onMenu={() => setOpen(false)} menuLabel="Close menu" expanded />}
+            />
           </div>
         </>
       )}
       <div className="a-main">
         <header className="a-top">
-          <button type="button" className="a-icon-btn a-menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
-            <MenuOutlined />
-          </button>
+          <MenuButton onClick={() => setOpen(true)} label="Open menu" expanded={open} className="a-menu-btn" />
           <Link href={`${BASE}/dashboard`} className="a-top-logo" aria-label="EduTube home">
             <Logo />
           </Link>
           <form className="a-search" role="search" action={`${BASE}/browse`}>
             <SearchOutlined />
-            <input name="q" type="search" placeholder="Search courses, lectures and teachers" aria-label="Search" />
+            <input
+              name="q"
+              type="search"
+              placeholder={role === "admin" ? "Search courses, teachers and students" : "Search courses, lectures and teachers"}
+              aria-label="Search"
+            />
             <span className="a-kbd" aria-hidden="true">
               /
             </span>
@@ -131,8 +210,12 @@ export function Shell({ active, children }) {
               <SearchOutlined />
             </Link>
             <ThemeToggle />
-            <Link href={`${BASE}/profile`} aria-label="Your profile" style={{ display: "inline-flex", padding: 2 }}>
-              <Avatar avatar={student.avatar} name={student.name} size={32} />
+            <Link
+              href={role === "admin" ? "#" : `${BASE}/profile`}
+              aria-label="Your profile"
+              style={{ display: "inline-flex", padding: 2 }}
+            >
+              <Avatar avatar={user.avatar} name={user.name} size={32} />
             </Link>
           </div>
         </header>
