@@ -5,6 +5,7 @@
  */
 
 import toast from 'react-hot-toast';
+import { redirectToLogin } from './loginRedirect';
 
 // Error types enum
 export const ERROR_TYPES = {
@@ -81,11 +82,8 @@ export const handleAuthError = (error, router, returnUrl = null) => {
   const errorInfo = handleApiError(error);
   
   if (errorInfo.type === ERROR_TYPES.AUTHENTICATION) {
-    if (returnUrl) {
-      sessionStorage.setItem('returnUrl', returnUrl);
-    }
     toast.error(errorInfo.message);
-    router.push('/login');
+    redirectToLogin(router, returnUrl ?? undefined);
     return true; // Indicates redirect happened
   }
   

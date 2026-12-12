@@ -2,6 +2,8 @@
 import { useEffect , useState } from 'react'
 import { useRouter } from 'next/navigation'
 import apiClient from '@/utils/apiClient';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast'
 import SideBar from '../component/SideBar'
 import TopBar from '../component/TopBar'
@@ -23,24 +25,28 @@ const page = () => {
     const loadingToast = toast.loading('Loading...', { id: 'dashboard-loading' });
 
     Promise.all([
-        apiClient.get('/api/verify-auth'),
+        verifyAuthOnce(),
         apiClient.get('/api/get-user-data')
     ])
         .then(([authResponse, userDataResponse]) => {
-            if (authResponse.data.status === 200) {
-                if (authResponse.data.role !== 'student') {
-                    throw new Error('Access denied. Students only.');
-                }
-                toast.dismiss(loadingToast);
-                setUserData(userDataResponse.data);
-            } else {
-                throw new Error('Authentication failed');
+            toast.dismiss(loadingToast);
+            if (authResponse.role !== 'student') {
+                // Signed in, but not a student: their own landing page, not /login.
+                router.replace(roleHome(authResponse.role) || '/');
+                return;
             }
+            setUserData(userDataResponse.data);
         })
         .catch((error) => {
-            const errorMessage = error.response?.data?.message || error.message || 'Please login to continue';
+            if (isSignedOutError(error)) {
+                // Not signed in: sign in, then come back here.
+                toast.dismiss(loadingToast);
+                redirectToLogin(router);
+                return;
+            }
+            // Server or network trouble: stay and say so (/login would bounce straight back).
+            const errorMessage = error.response?.data?.message || error.message || 'Could not load your details. Please refresh the page.';
             toast.error(errorMessage, {id: loadingToast});
-            router.push('/login');
         });
   }, [router]);
 

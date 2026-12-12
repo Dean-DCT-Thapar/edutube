@@ -7,6 +7,7 @@ import frontendApi from '@/utils/frontendApiClient';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import { afterLoginPath } from '@/utils/loginRedirect';
 
 export default function Page() {
   const [showPassword, setShowPassword] = useState(false);
@@ -25,27 +26,12 @@ export default function Page() {
         console.log('Login page: Auth check response:', response);
         if (response.status === 200) {
           console.log('Login page: User already authenticated, redirecting...');
-          // Check for return URL first
-          const returnUrl = sessionStorage.getItem('returnUrl');
-          if (returnUrl) {
-            sessionStorage.removeItem('returnUrl');
-            window.location.href = returnUrl; // Use full page redirect
-            return;
-          }
-          
-          // Default role-based redirect
-          switch (response.role) {
-            case 'student':
-              window.location.href = '/dashboard'; // Use full page redirect
-              break;
-            case 'teacher':
-              window.location.href = '/teacher-dashboard'; // Use full page redirect
-              break;
-            case 'admin':
-              window.location.href = '/admin-dashboard'; // Use full page redirect
-              break;
-            default:
-              console.error('Unknown role:', response.role);
+          // The page they came from (?next=), else their role's landing page
+          const target = afterLoginPath(window.location.search, response.role);
+          if (target) {
+            window.location.href = target; // Use full page redirect
+          } else {
+            console.error('Unknown role:', response.role);
           }
         }
       } catch (error) {
@@ -104,28 +90,12 @@ export default function Page() {
             // Since we're using cookies now, we don't need to store tokens in localStorage
             // The cookies are automatically set by the /api/login endpoint
             
-            // Redirect based on return URL or role
-            const returnUrl = sessionStorage.getItem('returnUrl');
-            if (returnUrl) {
-                console.log('Redirecting to return URL:', returnUrl);
-                sessionStorage.removeItem('returnUrl');
-                window.location.href = returnUrl; // Use full page redirect instead of router
+            // Back to the page they came from (?next=), else their role's landing page
+            const target = afterLoginPath(window.location.search, response.role);
+            if (target) {
+                window.location.href = target; // Use full page redirect instead of router
             } else {
-                // Default role-based redirect
-                console.log('Redirecting based on role:', response.role);
-                switch (response.role) {
-                  case 'student':
-                    window.location.href = '/dashboard'; // Use full page redirect
-                    break;
-                  case 'teacher':
-                    window.location.href = '/teacher-dashboard'; // Use full page redirect
-                    break;
-                  case 'admin':
-                    window.location.href = '/admin-dashboard'; // Use full page redirect
-                    break;
-                  default:
-                    toast.error('Unknown user role', {id: loadingToast});
-                }
+                toast.error('Unknown user role', {id: loadingToast});
             }
         }
     }catch (error) {

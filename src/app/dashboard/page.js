@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import React from 'react';
 import TopBar from '../component/TopBar';
@@ -31,16 +33,20 @@ export default function Dashboard() {
 
     useEffect(() => {
         const loadData = async () => {
+            let leaving = false;
             try {
                 // Use cookie-based authentication - no need to pass token
                 const [authResponse, userDataResponse] = await Promise.all([
-                    frontendApi.verifyAuth(),
+                    verifyAuthOnce(),
                     frontendApi.getUserData()
                 ]);
 
                 if (authResponse.status === 200) {
                     if (authResponse.role !== 'student') {
-                        throw new Error('Access denied. Students only.');
+                        // Signed in, but not a student: their own landing page, not /login.
+                        leaving = true;
+                        router.replace(roleHome(authResponse.role) || '/');
+                        return;
                     }
                     
                     setUserData(userDataResponse);
@@ -51,15 +57,17 @@ export default function Dashboard() {
                     throw new Error('Authentication failed');
                 }
             } catch (error) {
-                const errorMessage = error.response?.data?.message || error.message || 'Please login to continue';
-                toast.error(errorMessage);
-                
-                // Avoid infinite redirect loop
-                if (window.location.pathname !== '/login') {
-                    router.push('/login');
+                if (isSignedOutError(error)) {
+                    // Not signed in: sign in, then come back here.
+                    leaving = true;
+                    redirectToLogin(router);
+                    return;
                 }
+                // Anything else (server error, network): stay and say so. Sending a signed-in
+                // user to /login would bounce them straight back here, in a loop.
+                toast.error(error.message || 'Could not load your dashboard. Please refresh the page.');
             } finally {
-                setIsLoading(false);
+                if (!leaving) setIsLoading(false);
             }
         };
 

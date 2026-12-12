@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../component/AdminLayout';
 import { VpnKeyRounded, ContentCopyRounded } from '@mui/icons-material';
@@ -25,17 +27,22 @@ export default function CliKeysPage() {
     useEffect(() => {
         (async () => {
             try {
-                const auth = await frontendApi.verifyAuth();
-                if (auth.status !== 200 || auth.role !== 'admin') {
+                const auth = await verifyAuthOnce();
+                if (auth.role !== 'admin') {
+                    // Signed in, but not an admin: their own landing page, not /login.
                     toast.error('Access denied');
-                    router.push('/login');
+                    router.replace(roleHome(auth.role) || '/');
                     return;
                 }
                 setUserName(auth.name || '');
                 await fetchKeys();
-            } catch {
-                toast.error('Please log in');
-                router.push('/login');
+            } catch (error) {
+                if (isSignedOutError(error)) {
+                    toast.error('Please log in');
+                    redirectToLogin(router);
+                } else {
+                    toast.error(error.message || 'Could not load the keys. Please refresh the page.');
+                }
             } finally {
                 setLoading(false);
             }

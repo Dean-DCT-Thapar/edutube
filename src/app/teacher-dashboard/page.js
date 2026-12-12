@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import frontendApi from '@/utils/frontendApiClient';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import { redirectToLogin } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import TeacherLayout from '../component/TeacherLayout';
 import {
@@ -49,8 +51,7 @@ export default function TeacherDashboardPage() {
     useEffect(() => {
         const t = toast.loading('Loading…', { id: 'teacher-dash' });
 
-        frontendApi
-            .verifyAuth()
+        verifyAuthOnce()
             .then((auth) => {
                 if (auth.status !== 200) throw new Error('auth');
                 if (auth.role !== 'teacher') throw new Error('role');
@@ -76,10 +77,13 @@ export default function TeacherDashboardPage() {
                     router.push('/dashboard');
                     return;
                 }
-                if (err.message !== 'auth') {
-                    toast.error(err.message || 'Please sign in');
+                if (err.message === 'auth' || isSignedOutError(err)) {
+                    redirectToLogin(router);
+                    return;
                 }
-                router.push('/login');
+                // Server or network trouble: stay and say so (/login would bounce straight back).
+                toast.error(err.message || 'Could not load your dashboard. Please refresh the page.');
+                setLoading(false);
             });
     }, [router]);
 

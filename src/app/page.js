@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Footer from './component/Footer';
 import frontendApi from '@/utils/frontendApiClient';
+import { roleHome } from '@/utils/loginRedirect';
 import { 
   PlayArrowRounded, 
   SchoolRounded, 
@@ -47,8 +48,8 @@ export default function Page() {
       try {
         const response = await frontendApi.verifyAuth();
         if (response.status === 200) {
-          // User is authenticated, redirect to dashboard
-          router.replace('/dashboard');
+          // User is authenticated: their role's landing page
+          router.replace(roleHome(response.role) || '/dashboard');
         }
       } catch (error) {
         // User is not authenticated, show landing page
