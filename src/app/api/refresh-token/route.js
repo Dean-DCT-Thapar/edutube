@@ -1,62 +1,23 @@
 import { NextResponse } from 'next/server';
-import apiClient from '@/utils/apiClient';
+import { isHttpsRequest, mintAccessToken, REFRESH_COOKIE, setAccessCookie } from '@/utils/sessionCookies';
 
 export async function POST(request) {
-    try {
-        const refreshCookie = request.cookies.get('refreshToken');
-        const hadAdminToken = Boolean(request.cookies.get('adminToken'));
-
-        if (!refreshCookie?.value) {
-            return NextResponse.json(
-                { status: 401, message: 'Refresh token not found' },
-                { status: 401 }
-            );
-        }
-
-        const backendResponse = await apiClient.post(
-            '/api/auth/refresh-token',
-            {},
-            {
-                headers: {
-                    Cookie: `refreshToken=${refreshCookie.value}`
-                }
-            }
-        );
-
-        const accessToken = backendResponse.data?.accessToken;
-        if (!accessToken) {
-            return NextResponse.json(
-                { status: 500, message: 'Refresh endpoint returned no access token' },
-                { status: 500 }
-            );
-        }
-
-        const isHttps = request.headers.get('x-forwarded-proto') === 'https' ||
-            request.url.startsWith('https://');
-        const cookieOptions = {
-            httpOnly: true,
-            secure: isHttps,
-            sameSite: 'lax',
-            path: '/',
-            maxAge: 60 * 60 * 24
-        };
-
-        const response = NextResponse.json({ success: true }, { status: 200 });
-        if (hadAdminToken) {
-            response.cookies.set('adminToken', accessToken, cookieOptions);
-        } else {
-            response.cookies.set('accessToken', accessToken, cookieOptions);
-        }
-
-        return response;
-    } catch (error) {
+    const refreshCookie = request.cookies.get(REFRESH_COOKIE);
+    if (!refreshCookie?.value) {
         return NextResponse.json(
-            {
-                status: error.response?.status || 401,
-                message: error.response?.data?.message || 'Unable to refresh access token'
-            },
-            { status: error.response?.status || 401 }
+            { status: 401, message: 'Refresh token not found' },
+            { status: 401 }
         );
     }
-}
 
+    const minted = await mintAccessToken(refreshCookie.value);
+    if (minted.status !== 200) {
+        return NextResponse.json({ status: minted.status, message: minted.message }, { status: minted.status });
+    }
+
+    // The cookie follows the role in the new token, not whichever cookie the browser still had:
+    // after the 24h adminToken expires, an admin must get adminToken back, not accessToken.
+    const response = NextResponse.json({ success: true }, { status: 200 });
+    setAccessCookie(response, minted.accessToken, { secure: isHttpsRequest(request) });
+    return response;
+}
