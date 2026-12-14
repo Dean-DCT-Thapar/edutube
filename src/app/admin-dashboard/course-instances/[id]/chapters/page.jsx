@@ -203,7 +203,7 @@ export default function CourseInstanceChapters() {
         <AdminLayout title="Course Chapters">
             <div className="space-y-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <button
                             onClick={() => router.push("/admin-dashboard/course-templates")}
@@ -222,7 +222,7 @@ export default function CourseInstanceChapters() {
                             </p>
                         )}
                     </div>
-                    <div className="flex space-x-3">
+                    <div className="flex flex-wrap gap-3">
                         <button
                             onClick={() => {
                                 setReorderMode(prev => !prev);

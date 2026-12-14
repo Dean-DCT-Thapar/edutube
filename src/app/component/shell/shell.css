@@ -282,6 +282,81 @@ html:has(.a-shell:not(.theme-light)) body {
   height: 36px;
 }
 
+/* The user menu (teacher and admin pages): the avatar opens it. */
+.a-user {
+  position: relative;
+  display: inline-flex;
+}
+.a-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 264px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-menu);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+.a-menu-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 10px;
+}
+.a-menu-who-text {
+  min-width: 0;
+}
+.a-menu-name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a-menu-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+}
+.a-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--nav-text);
+  text-align: left;
+}
+.a-menu-item:hover,
+.a-menu-item:focus-visible {
+  background: var(--hover);
+}
+.a-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.a-menu-item svg.MuiSvgIcon-root {
+  font-size: 20px;
+  flex: none;
+}
+
 /* Admin or teacher looking at the student pages */
 .a-viewmode {
   display: flex;

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    COURSE_TINTS, activeCourseId, activeNavId, courseMonogram, courseTint, pathMatches, searchHref, sidebarCourses,
+    ADMIN_NAV, COURSE_TINTS, TEACHER_NAV, activeCourseId, activeNavId, courseMonogram, courseTint, pathMatches, roleLabel,
+    searchHref, sidebarCourses, staffNav,
 } from '../src/app/component/shell/nav.js';
 
 test('each student page lights up its own nav entry', () => {
@@ -76,4 +77,53 @@ test('the top bar search goes to Browse', () => {
     assert.equal(searchHref('  C++ & you '), '/browse?q=C%2B%2B%20%26%20you');
     assert.equal(searchHref('   '), '/browse');
     assert.equal(searchHref(undefined), '/browse');
+});
+
+test('teacher pages light up the teacher nav entry they belong to', () => {
+    const items = TEACHER_NAV.groups.flat();
+    assert.equal(activeNavId('/teacher-dashboard', items), 'overview');
+    assert.equal(activeNavId('/teacher-dashboard/', items), 'overview');
+    assert.equal(activeNavId('/teacher-dashboard/instances', items), 'courses');
+    assert.equal(activeNavId('/teacher-dashboard/instances/12', items), 'courses');
+    assert.equal(activeNavId('/teacher-dashboard/course-requests/new', items), 'requests');
+    assert.equal(activeNavId('/teacher-dashboard/course-requests/5', items), 'requests');
+    assert.equal(activeNavId('/teacher-dashboard/settings', items), 'settings');
+    assert.equal(activeNavId('/dashboard', items), null);
+});
+
+test('admin pages light up the admin nav entry they belong to', () => {
+    const items = ADMIN_NAV.groups.flat();
+    assert.equal(activeNavId('/admin-dashboard', items), 'overview');
+    assert.equal(activeNavId('/admin-dashboard/course-templates', items), 'courses');
+    assert.equal(activeNavId('/admin-dashboard/course-instances/3/lectures', items), 'courses');
+    assert.equal(activeNavId('/admin-dashboard/teachers', items), 'teachers');
+    assert.equal(activeNavId('/admin-dashboard/users', items), 'users');
+    assert.equal(activeNavId('/admin-dashboard/course-requests/9', items), 'requests');
+    assert.equal(activeNavId('/admin-dashboard/settings', items), 'settings');
+    assert.equal(activeNavId('/admin-dashboard/cli-keys', items), 'cli-keys');
+    assert.equal(activeNavId('/admin-dashboard/monitoring', items), 'monitoring');
+    // An overview lights up on its own page only, not on the pages below it.
+    assert.equal(activeNavId('/admin-dashboard/profile', items), null);
+});
+
+test('every staff nav entry opens a page under its own role', () => {
+    for (const [nav, base] of [[TEACHER_NAV, '/teacher-dashboard'], [ADMIN_NAV, '/admin-dashboard']]) {
+        assert.equal(nav.home, base);
+        const items = nav.groups.flat();
+        assert.equal(new Set(items.map((i) => i.id)).size, items.length);
+        for (const item of items) {
+            assert.ok(pathMatches(item.href, base), item.href);
+            assert.equal(activeNavId(item.href, items), item.id, item.href);
+        }
+    }
+});
+
+test('the nav and label for each role', () => {
+    assert.equal(staffNav('teacher'), TEACHER_NAV);
+    assert.equal(staffNav('admin'), ADMIN_NAV);
+    assert.equal(staffNav('student'), null);
+    assert.equal(staffNav(undefined), null);
+    assert.equal(roleLabel('admin'), 'Administrator');
+    assert.equal(roleLabel('teacher'), 'Teacher');
+    assert.equal(roleLabel('other'), '');
 });

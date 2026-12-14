@@ -1,4 +1,5 @@
-// Which sidebar entry a page belongs to, and the little tiles for "Your courses".
+// Which sidebar entry a page belongs to (student, teacher and admin navs), and the little
+// tiles for "Your courses".
 // Pure helpers, tested in test/shellNav.test.mjs.
 
 /** Student navigation. `match` lists the path prefixes that light the entry up. */
@@ -13,16 +14,84 @@ export const STUDENT_FOOT_NAV = [
     { id: 'profile', href: '/profile', label: 'Profile', match: ['/profile', '/confirmPassword'], signedInOnly: true },
 ];
 
+/**
+ * Teacher and admin navigation: groups shown with a separator between them (Log out follows
+ * the last group). Only the frame is new; every entry opens the page the old menus opened.
+ * `exact` entries light up on their own path only (an overview above its sub-pages).
+ */
+export const TEACHER_NAV = {
+    home: '/teacher-dashboard',
+    groups: [
+        [
+            { id: 'overview', href: '/teacher-dashboard', label: 'Overview', match: ['/teacher-dashboard'], exact: true },
+            { id: 'courses', href: '/teacher-dashboard/instances', label: 'My courses', match: ['/teacher-dashboard/instances'] },
+            { id: 'requests', href: '/teacher-dashboard/course-requests', label: 'Course requests', match: ['/teacher-dashboard/course-requests'] },
+        ],
+        [
+            { id: 'settings', href: '/teacher-dashboard/settings', label: 'Settings', match: ['/teacher-dashboard/settings'] },
+        ],
+    ],
+};
+
+/** The mockup's admin nav (edutube#6), with the admin tools kept under a separator. */
+export const ADMIN_NAV = {
+    home: '/admin-dashboard',
+    groups: [
+        [
+            { id: 'overview', href: '/admin-dashboard', label: 'Overview', match: ['/admin-dashboard'], exact: true },
+            {
+                id: 'courses',
+                href: '/admin-dashboard/course-templates',
+                label: 'Courses',
+                match: ['/admin-dashboard/course-templates', '/admin-dashboard/course-instances'],
+            },
+            { id: 'teachers', href: '/admin-dashboard/teachers', label: 'Teachers', match: ['/admin-dashboard/teachers'] },
+            // The page lists every account (students, teachers, admins), so it keeps its name.
+            { id: 'users', href: '/admin-dashboard/users', label: 'Users', match: ['/admin-dashboard/users'] },
+            { id: 'requests', href: '/admin-dashboard/course-requests', label: 'Course requests', match: ['/admin-dashboard/course-requests'] },
+        ],
+        [
+            { id: 'settings', href: '/admin-dashboard/settings', label: 'Settings', match: ['/admin-dashboard/settings'] },
+            { id: 'cli-keys', href: '/admin-dashboard/cli-keys', label: 'CLI keys', match: ['/admin-dashboard/cli-keys'] },
+            { id: 'monitoring', href: '/admin-dashboard/monitoring', label: 'Monitoring', match: ['/admin-dashboard/monitoring'] },
+        ],
+    ],
+};
+
+/** The nav for a role, or null for students (their sidebar has its own shape). */
+export function staffNav(role) {
+    if (role === 'teacher') return TEACHER_NAV;
+    if (role === 'admin') return ADMIN_NAV;
+    return null;
+}
+
+/** How the user menu names a role. */
+export function roleLabel(role) {
+    if (role === 'admin') return 'Administrator';
+    if (role === 'teacher') return 'Teacher';
+    if (role === 'student') return 'Student';
+    return '';
+}
+
+function cleanPath(pathname) {
+    return pathname.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+}
+
 /** True when `pathname` is `prefix` itself or a page below it ("/teacher" matches "/teacher/4", not "/teachers"). */
 export function pathMatches(pathname, prefix) {
     if (typeof pathname !== 'string' || !pathname) return false;
-    const path = pathname.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+    const path = cleanPath(pathname);
     return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+function itemMatches(item, pathname) {
+    if (item.exact) return typeof pathname === 'string' && !!pathname && item.match.includes(cleanPath(pathname));
+    return item.match.some((prefix) => pathMatches(pathname, prefix));
 }
 
 /** The id of the nav entry for this page, or null. */
 export function activeNavId(pathname, items = [...STUDENT_NAV, ...STUDENT_FOOT_NAV]) {
-    const hit = items.find((item) => item.match.some((prefix) => pathMatches(pathname, prefix)));
+    const hit = items.find((item) => itemMatches(item, pathname));
     return hit ? hit.id : null;
 }
 
