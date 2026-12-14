@@ -94,6 +94,7 @@ test('teacher pages light up the teacher nav entry they belong to', () => {
 test('admin pages light up the admin nav entry they belong to', () => {
     const items = ADMIN_NAV.groups.flat();
     assert.equal(activeNavId('/admin-dashboard', items), 'overview');
+    assert.equal(activeNavId('/admin-dashboard/analytics', items), 'analytics');
     assert.equal(activeNavId('/admin-dashboard/course-templates', items), 'courses');
     assert.equal(activeNavId('/admin-dashboard/course-instances/3/lectures', items), 'courses');
     assert.equal(activeNavId('/admin-dashboard/teachers', items), 'teachers');

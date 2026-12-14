@@ -9,6 +9,7 @@ import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import LoginOutlined from '@mui/icons-material/LoginOutlined';
 import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined';
+import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import VideoLibraryOutlined from '@mui/icons-material/VideoLibraryOutlined';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import InboxOutlined from '@mui/icons-material/InboxOutlined';
@@ -31,6 +32,7 @@ const ICONS = {
 // Teacher and admin entries (ids from TEACHER_NAV and ADMIN_NAV).
 const STAFF_ICONS = {
     overview: SpaceDashboardOutlined,
+    analytics: InsightsOutlined,
     courses: VideoLibraryOutlined,
     teachers: SchoolOutlined,
     users: GroupOutlined,

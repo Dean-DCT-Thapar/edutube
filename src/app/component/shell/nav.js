@@ -39,6 +39,7 @@ export const ADMIN_NAV = {
     groups: [
         [
             { id: 'overview', href: '/admin-dashboard', label: 'Overview', match: ['/admin-dashboard'], exact: true },
+            { id: 'analytics', href: '/admin-dashboard/analytics', label: 'Analytics', match: ['/admin-dashboard/analytics'] },
             {
                 id: 'courses',
                 href: '/admin-dashboard/course-templates',
