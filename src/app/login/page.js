@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
-import { SchoolRounded, LoginRounded } from '@mui/icons-material';
+import { SchoolRounded, LoginRounded, CheckCircleRounded } from '@mui/icons-material';
 import frontendApi from '@/utils/frontendApiClient';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -139,10 +139,10 @@ export default function Page() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-4 sm:px-6 lg:px-8">
-      {/* Background Images */}
-      <img className="h-screen w-screen absolute sm:hidden block object-cover" src="hostelMphone.jpg" alt="Hostel" />
-      <img className="h-screen w-screen absolute sm:block hidden object-cover" src="mHostel.jpg" alt="Hostel" />
+    <div className="min-h-screen relative flex items-center justify-center px-4 py-6 sm:px-6 lg:px-8">
+      {/* Background Images (cover the whole page, also when it scrolls on short screens) */}
+      <img className="inset-0 h-full w-full absolute sm:hidden block object-cover" src="hostelMphone.jpg" alt="Hostel" />
+      <img className="inset-0 h-full w-full absolute sm:block hidden object-cover" src="mHostel.jpg" alt="Hostel" />
       
       {/* Overlay */}
       <div className="absolute inset-0 bg-black bg-opacity-40"></div>
@@ -155,6 +155,17 @@ export default function Page() {
           </div>
           <h1 className="text-3xl font-bold text-white mb-2 drop-shadow-lg">Welcome Back</h1>
           <p className="text-gray-200 drop-shadow">Sign in to continue your learning journey</p>
+        </div>
+
+        {/* Notice */}
+        <div
+          role="status"
+          className="mb-4 flex items-center gap-3 bg-white bg-opacity-95 backdrop-blur-md rounded-xl border border-gray-200 px-4 py-3 shadow-lg"
+        >
+          <CheckCircleRounded className="text-green-600 shrink-0" />
+          <p className="text-sm text-gray-800">
+            Logins are working again. Sorry for the trouble.
+          </p>
         </div>
 
         {/* Login Form */}
