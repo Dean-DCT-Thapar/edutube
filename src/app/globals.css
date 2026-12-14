@@ -63,7 +63,7 @@
   --r-menu: 8px;
   --r-badge: 4px;
 
-  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 }
 .theme-light {
   color-scheme: light;

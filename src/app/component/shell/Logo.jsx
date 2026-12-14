@@ -1,4 +1,4 @@
-// Both logos are in the page; shell.css shows the white one in dark mode, before any script runs.
+// Both logos are in the page; shell.css shows the dark-mode one (the inverted logo), before any script runs.
 export default function Logo() {
     return (
         <>
