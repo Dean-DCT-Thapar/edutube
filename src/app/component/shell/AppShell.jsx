@@ -3,11 +3,13 @@ import './shell.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import frontendApi from '@/utils/frontendApiClient';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import Sidebar, { SideHead } from './Sidebar';
 import TopBar from './TopBar';
-import { sidebarCourses } from './nav';
+import { roleLabel, sidebarCourses, staffNav } from './nav';
 import { WIDE_QUERY, readCachedCourses, saveSide, writeCachedCourses } from './state';
 
 // Who is signed in, kept from the last visit so the avatar shows at once (same key as the old top bar).
@@ -47,8 +49,10 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
  * - `fill`: the content is exactly the screen's height below the top bar and scrolls inside
  *   itself (the lecture page).
  * - `name`: the signed-in person's name when the page already has it.
+ * - `role="teacher"` or `"admin"`: that role's sidebar, home and user menu (with "View as
+ *   student"), and no search; the student course list is not fetched.
  */
-export default function AppShell({ children, name, legacy = true, theme, fill = false }) {
+export default function AppShell({ children, name, legacy = true, theme, fill = false, role = 'student' }) {
     const pathname = usePathname();
     const router = useRouter();
     const [auth, setAuth] = useState(null);
@@ -56,6 +60,9 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
     const [courses, setCourses] = useState([]);
     const [rail, setRail] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [switchingView, setSwitchingView] = useState(false);
+    const nav = staffNav(role);
+    const staff = nav !== null;
     const topMenuRef = useRef(null);
     const openerRef = useRef(null);
     const drawerRef = useRef(null);
@@ -65,11 +72,11 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         const cached = readIdentity();
         if (cached) {
             setAuth(cached);
-            const list = readCachedCourses(window.localStorage, cached.id);
+            const list = staff ? null : readCachedCourses(window.localStorage, cached.id);
             if (list) setCourses(list);
         }
         setRail(document.documentElement.getAttribute('data-side') === 'rail');
-    }, []);
+    }, [staff]);
 
     useEffect(() => {
         let cancelled = false;
@@ -79,6 +86,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
                 setAuth(current);
                 setAuthState('user');
                 writeIdentity(current);
+                if (staff) return; // Teachers and admins have no "Your courses".
                 try {
                     const data = await frontendApi.getUserData();
                     if (cancelled) return;
@@ -105,7 +113,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [staff]);
 
     const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
@@ -181,6 +189,13 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         try {
             await fetch('/api/logout', { method: 'POST' });
             writeIdentity(null);
+            try {
+                // Tokens an older build kept here.
+                window.localStorage.removeItem('adminToken');
+                window.localStorage.removeItem('token');
+            } catch {
+                // Storage can be unavailable.
+            }
             writeCachedCourses(window.localStorage, null);
             toast.success('Logged out successfully', { id: 'logout' });
             router.push('/login');
@@ -189,13 +204,46 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         }
     };
 
+    // Teachers and admins see the student pages as the preview student, then come back with
+    // the banner's "Exit student view".
+    const viewAsStudent = async () => {
+        if (switchingView) return;
+        setSwitchingView(true);
+        try {
+            const response = await frontendApi.startStudentViewMode();
+            const who = response?.viewMode?.targetUserEmail;
+            toast.success(who ? `Now viewing as ${who}` : 'Now viewing as a student');
+            router.push('/dashboard');
+        } catch (error) {
+            toast.error(error?.data?.message || error.message || 'Failed to enter student view mode');
+        } finally {
+            setSwitchingView(false);
+        }
+    };
+
     const guest = authState === 'guest';
-    const homeHref = guest ? '/' : '/dashboard';
+    const homeHref = staff ? nav.home : guest ? '/' : '/dashboard';
     const forcedLight = theme === 'light';
+    const userMenu = staff
+        ? {
+              roleName: roleLabel(role),
+              items: [
+                  {
+                      id: 'view-as-student',
+                      label: switchingView ? 'Switching...' : 'View as student',
+                      icon: VisibilityOutlined,
+                      onSelect: viewAsStudent,
+                      disabled: switchingView,
+                  },
+                  { id: 'logout', label: 'Log out', icon: LogoutOutlined, onSelect: logout, separatorBefore: true },
+              ],
+          }
+        : null;
 
     return (
         <div className={['a-shell', forcedLight && 'theme-light', fill && 'a-fill'].filter(Boolean).join(' ')}>
             <Sidebar
+                role={role}
                 pathname={pathname}
                 guest={guest}
                 courses={courses}
@@ -214,6 +262,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
                     <div className="a-scrim" onClick={closeDrawer} aria-hidden="true" />
                     <div className="a-drawer" ref={drawerRef} role="dialog" aria-modal="true" aria-label="Menu">
                         <Sidebar
+                            role={role}
                             pathname={pathname}
                             guest={guest}
                             courses={courses}
@@ -234,6 +283,8 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
                     menuOpen={drawerOpen}
                     menuRef={topMenuRef}
                     showThemeToggle={!forcedLight}
+                    showSearch={!staff}
+                    userMenu={userMenu}
                 />
                 <main className={legacy ? 'a-content a-legacy theme-light' : 'a-content'} id="main">
                     {children}

@@ -1,15 +1,11 @@
 'use client';
 import React from 'react'
-import TopBar from '../../component/TopBar'
-import SideBar from '../../component/SideBar'
-import Footer from '../../component/Footer'
+import AdminLayout from '../../component/AdminLayout'
 import Link from 'next/link'
 
 const page = () => {
   return (
-    <div>
-        <TopBar name="NAME ENDPOINT"/>
-        <SideBar />
+    <AdminLayout title="Profile">
         <div>
         <div className='border-[#102c57] text-[#102c57] -z-10 font-poppins p-3 w-4/5 border-1.5 ml-4.5 sm:ml-24'>
             <p className='sm:text-3xl text-xl'>Student Details</p>
@@ -44,9 +40,8 @@ const page = () => {
         <button className='border-[#102c57] bg-[#102c57] text-white -z-10 font-poppins p-3 w-1/2 sm:w-1/4 mt-3 border-1.5 ml-4.5 sm:ml-48'>Change Password</button>
         </Link>
         <button className='border-[#b42625] bg-[#b42625] text-white -z-10 font-poppins p-3 w-1/4 mt-3 border-1.5 ml-4 sm:ml-24 mb-5'>Log Out</button>
-        <Footer />
         </div>
-    </div>
+    </AdminLayout>
   )
 }
 

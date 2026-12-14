@@ -10,6 +10,7 @@ import { safeInternalPath } from '@/utils/safeRedirect';
 import SignInLink from '../SignInLink';
 import Avatar from '../Avatar';
 import Logo from './Logo';
+import UserMenu from './UserMenu';
 import ThemeToggle from './ThemeToggle';
 import { MenuButton } from './Sidebar';
 import { searchHref } from './nav';
@@ -57,8 +58,21 @@ function ViewModeBanner({ auth }) {
 /**
  * The top bar: search (submits to /browse?q=, "/" focuses it), the theme toggle and the
  * signed-in person (or Sign in). On phones it also has the menu button for the drawer.
+ * Teacher and admin pages pass `showSearch={false}` (the search finds student pages) and a
+ * `userMenu` ({ roleName, items }), which turns the avatar into a menu.
  */
-export default function TopBar({ auth, authState, name, homeHref, onOpenMenu, menuOpen, menuRef, showThemeToggle = true }) {
+export default function TopBar({
+    auth,
+    authState,
+    name,
+    homeHref,
+    onOpenMenu,
+    menuOpen,
+    menuRef,
+    showThemeToggle = true,
+    showSearch = true,
+    userMenu = null,
+}) {
     const router = useRouter();
     const inputRef = useRef(null);
     const [query, setQuery] = useState('');
@@ -96,30 +110,42 @@ export default function TopBar({ auth, authState, name, homeHref, onOpenMenu, me
                 <Link href={homeHref} className="a-top-logo" aria-label="EduTube home">
                     <Logo />
                 </Link>
-                <form className="a-search" role="search" action="/browse" onSubmit={submit}>
-                    <SearchOutlined aria-hidden="true" />
-                    <input
-                        ref={inputRef}
-                        name="q"
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search courses, lectures and teachers"
-                        aria-label="Search"
-                        autoComplete="off"
-                    />
-                    <span className="a-kbd" aria-hidden="true">/</span>
-                </form>
-                <div className="a-top-end">
-                    <Link href="/browse" className="a-icon-btn a-search-btn" aria-label="Search">
+                {showSearch && (
+                    <form className="a-search" role="search" action="/browse" onSubmit={submit}>
                         <SearchOutlined aria-hidden="true" />
-                    </Link>
+                        <input
+                            ref={inputRef}
+                            name="q"
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search courses, lectures and teachers"
+                            aria-label="Search"
+                            autoComplete="off"
+                        />
+                        <span className="a-kbd" aria-hidden="true">/</span>
+                    </form>
+                )}
+                <div className="a-top-end">
+                    {showSearch && (
+                        <Link href="/browse" className="a-icon-btn a-search-btn" aria-label="Search">
+                            <SearchOutlined aria-hidden="true" />
+                        </Link>
+                    )}
                     {showThemeToggle && <ThemeToggle />}
                     {authState === 'guest' ? (
                         <SignInLink className="a-btn a-btn-primary a-btn-sm">
                             <LoginOutlined aria-hidden="true" />
                             Sign in
                         </SignInLink>
+                    ) : auth && userMenu ? (
+                        <UserMenu
+                            userId={auth.id}
+                            name={displayName}
+                            email={auth.email}
+                            roleName={userMenu.roleName}
+                            items={userMenu.items}
+                        />
                     ) : auth ? (
                         <Link href="/profile" className="a-me" aria-label="Your profile" title={displayName || 'Your profile'}>
                             <Avatar userId={auth.id} name={displayName || auth.email} size={32} />
