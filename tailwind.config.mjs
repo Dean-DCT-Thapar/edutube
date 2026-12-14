@@ -8,7 +8,32 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Direction A: names for the CSS variables in globals.css, so they follow the theme.
+        bg: 'var(--bg)',
+        surface: 'var(--surface)',
+        raised: 'var(--raised)',
+        hover: 'var(--hover)',
+        line: {
+          DEFAULT: 'var(--line)',
+          strong: 'var(--line-strong)',
+        },
+        text: {
+          DEFAULT: 'var(--text)',
+          2: 'var(--text-2)',
+          3: 'var(--text-3)',
+        },
+        tile: {
+          DEFAULT: 'var(--tile)',
+          text: 'var(--tile-text)',
+        },
+        done: 'var(--done)',
+        danger: 'var(--danger)',
+        focus: 'var(--focus)',
+        // The old scales stay for pages not yet redesigned (teacher, admin, ...).
         primary: {
+          DEFAULT: 'var(--primary-bg)',
+          fg: 'var(--primary-fg)',
+          hover: 'var(--primary-hover)',
           50: '#f7fafc',
           100: '#e2e8f0',
           200: '#cbd5e0',
@@ -21,6 +46,8 @@ export default {
           900: '#0a1628',
         },
         accent: {
+          DEFAULT: 'var(--accent)',
+          fill: 'var(--accent-fill)',
           50: '#fef2f2',
           100: '#fee2e2',
           200: '#fecaca',
@@ -54,9 +81,11 @@ export default {
           600: '#e53e3e',
         },
       },
+      // Inter everywhere (self-hosted, @fontsource-variable/inter). The old names map to it too.
       fontFamily: {
-        poppins: ['Poppins', 'sans-serif'],
-        montserrat: ['Montserrat', 'sans-serif'],
+        sans: ['var(--font-sans)'],
+        poppins: ['var(--font-sans)'],
+        montserrat: ['var(--font-sans)'],
       },
       spacing: {
         '0.128': '0.128rem',
@@ -72,6 +101,10 @@ export default {
         '3xl': '1920px',
       },
       borderRadius: {
+        // Direction A: 4 badges, 6 controls, 8 media and menus.
+        badge: '4px',
+        control: '6px',
+        media: '8px',
         'xl': '1rem',
         '2xl': '1.5rem',
         '3xl': '2rem',

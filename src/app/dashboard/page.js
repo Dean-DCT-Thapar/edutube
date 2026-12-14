@@ -6,12 +6,10 @@ import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import React from 'react';
-import TopBar from '../component/TopBar';
-import SideBar from '../component/SideBar';
+import AppShell from '../component/shell/AppShell';
 import SkeletonCourseCard from '../component/SkeletonCourseCard';
 import SkeletonVidCard from '../component/SkeletonVidCard';
 import CurrentDate from '../component/CurrentDate';
-import Footer from '../component/Footer';
 import Card from '../component/Card';
 import RecentActivityCard from '../component/RecentActivityCard';
 import { 
@@ -88,11 +86,8 @@ export default function Dashboard() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex flex-col bg-gray-50 overflow-x-hidden">
-                <TopBar />
-                <div className="flex flex-1 min-w-0">
-                    <SideBar />
-                    <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+            <AppShell>
+                <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
                         <div className="max-w-7xl mx-auto space-y-6">
                             <div className="animate-pulse bg-gray-200 h-32 rounded-xl"></div>
                             <div className="animate-pulse bg-gray-200 h-8 w-64 rounded"></div>
@@ -102,9 +97,8 @@ export default function Dashboard() {
                                 ))}
                             </div>
                         </div>
-                    </main>
                 </div>
-            </div>
+            </AppShell>
         );
     }
 
@@ -169,11 +163,8 @@ export default function Dashboard() {
     const hasMoreCourses = enrolledCourses.length > 8;
 
     return (
-        <div className="min-h-screen flex flex-col bg-gray-50 overflow-x-hidden">
-            <TopBar name={userData?.name} />
-            <div className="flex flex-1 min-w-0">
-                <SideBar />
-                <main className="flex-1 min-w-0 transition-all duration-300 ease-in-out">
+        <AppShell name={userData?.name}>
+            <div className="flex-1 min-w-0">
                     {/* Hero Section - Mobile Responsive */}
                     <section className="relative overflow-hidden bg-gradient-to-br from-primary-800 via-primary-700 to-primary-900">
                         {/* Background decoration - Responsive sizes */}
@@ -345,10 +336,7 @@ export default function Dashboard() {
                         </section>
                     </div>
                     
-                    {/* Footer - Inside main content area */}
-                    <Footer />
-                </main>
             </div>
-        </div>
+        </AppShell>
     );
 }

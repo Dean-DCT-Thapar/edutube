@@ -5,9 +5,7 @@ import { useParams } from "next/navigation";
 import frontendApi from '@/utils/frontendApiClient';
 import Link from "next/link";
 import toast from "react-hot-toast";
-import TopBar from '../../component/TopBar';
-import SideBar from '../../component/SideBar';
-import Footer from '../../component/Footer';
+import AppShell from '../../component/shell/AppShell';
 import {
   PersonRounded,
   EmailRounded,
@@ -67,29 +65,22 @@ export default function TeacherPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <TopBar />
-        <div className="flex flex-1 overflow-x-hidden">
-          <SideBar />
-          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+      <AppShell>
+        <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center justify-center py-20">
                 <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary-600"></div>
               </div>
             </div>
-          </main>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   if (error || !teacher) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <TopBar />
-        <div className="flex flex-1 overflow-x-hidden">
-          <SideBar />
-          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+      <AppShell>
+        <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <div className="max-w-7xl mx-auto">
               <div className="text-center py-20">
                 <PersonRounded className="text-6xl text-gray-300 mb-4 mx-auto" />
@@ -104,18 +95,14 @@ export default function TeacherPage() {
                 </Link>
               </div>
             </div>
-          </main>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <TopBar />
-      <div className="flex flex-1 overflow-x-hidden">
-        <SideBar />
-        <main className="flex-1 min-w-0 flex flex-col p-4 sm:p-6 lg:p-8">
+    <AppShell>
+      <div className="flex-1 min-w-0 flex flex-col p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto w-full min-w-0 flex-1">{/* Back Button */}
       <div className="mb-6">
         <Link 
@@ -270,9 +257,7 @@ export default function TeacherPage() {
         )}
       </div>
           </div>
-          <Footer />
-        </main>
       </div>
-    </div>
+    </AppShell>
   );
 }

@@ -3,9 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
 import toast from 'react-hot-toast';
-import SideBar from '../../component/SideBar';
-import TopBar from '../../component/TopBar';
-import Footer from '../../component/Footer';
+import AppShell from '../../component/shell/AppShell';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/utils/apiConfig';
 import { isAuthenticated } from '@/utils/auth';
@@ -225,28 +223,21 @@ export default function CourseOverview() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 overflow-x-hidden">
-                <TopBar />
-                <div className="flex min-w-0">
-                    <SideBar />
-                    <main className="flex-1 min-w-0 overflow-x-hidden transition-all duration-300 ease-in-out">
+            <AppShell>
+                <div className="flex-1 min-w-0 overflow-x-hidden">
                         <div className="flex justify-center items-center h-96">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                             <span className="ml-2 text-gray-600">Loading course details...</span>
                         </div>
-                    </main>
                 </div>
-            </div>
+            </AppShell>
         );
     }
 
     if (!course) {
         return (
-            <div className="min-h-screen bg-gray-50 overflow-x-hidden">
-                <TopBar />
-                <div className="flex min-w-0">
-                    <SideBar />
-                    <main className="flex-1 min-w-0 overflow-x-hidden transition-all duration-300 ease-in-out">
+            <AppShell>
+                <div className="flex-1 min-w-0 overflow-x-hidden">
                         <div className="max-w-4xl mx-auto px-4 py-8">
                             <div className="text-center">
                                 <h1 className="text-2xl font-bold text-gray-900 mb-4">Course not found</h1>
@@ -258,18 +249,14 @@ export default function CourseOverview() {
                                 </button>
                             </div>
                         </div>
-                    </main>
                 </div>
-            </div>
+            </AppShell>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 overflow-x-hidden">
-            <TopBar />
-            <div className="flex min-w-0">
-                <SideBar />
-                <main className="flex-1 min-w-0 overflow-x-hidden transition-all duration-300 ease-in-out">
+        <AppShell>
+            <div className="flex-1 min-w-0 overflow-x-hidden">
                     <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 py-5 sm:py-8">
                         {/* Back button */}
                         <Link
@@ -538,9 +525,7 @@ export default function CourseOverview() {
                         </div>
                     </div>
 
-                    <Footer />
-                </main>
             </div>
-        </div>
+        </AppShell>
     );
 }

@@ -53,7 +53,7 @@ const normalizeTeacherResults = (payload) => {
   };
 };
 
-export default function Browse() {
+export default function Browse({ initialQuery = '' }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchType, setSearchType] = useState("all");
   const [results, setResults] = useState({
@@ -189,6 +189,16 @@ export default function Browse() {
   useEffect(() => {
     loadAllCourses();
   }, []);
+
+  // A search from the top bar (/browse?q=...) runs here.
+  useEffect(() => {
+    const query = initialQuery.trim();
+    if (!query) return;
+    setSearchQuery(query);
+    setSearchType('all');
+    handleAdvancedSearch(query, 'all');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   const loadAllCourses = async () => {
     setInitialLoading(true);

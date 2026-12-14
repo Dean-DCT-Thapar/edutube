@@ -1,4 +1,6 @@
+import "@fontsource-variable/inter";
 import "./globals.css";
+import { BOOT_SCRIPT } from './component/shell/state';
 import { Toaster } from 'react-hot-toast';
 import ConsoleSuppressionWrapper from './providers';
 
@@ -16,11 +18,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className="scroll-smooth">
+    // The boot script sets data-theme and data-side on <html> before hydration, hence the warning opt-out.
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
+        {/* Before first paint: the remembered theme and sidebar state (see component/shell/state.js). */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `

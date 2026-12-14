@@ -4,8 +4,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import frontendApi from '@/utils/frontendApiClient';
 import toast from "react-hot-toast";
-import TopBar from "../../component/TopBar";
-import SideBar from "../../component/SideBar";
+import AppShell from "../../component/shell/AppShell";
 import VideoDisplay from "@/app/component/VideoDisplay";
 import {
   PlayArrowRounded,
@@ -228,11 +227,8 @@ const CoursePage = ({ params }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <TopBar />
-        <div className="flex flex-1">
-          <SideBar />
-          <main className="flex-1 transition-all duration-300 ease-in-out">
+      <AppShell>
+        <div className="flex-1">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               {/* Loading skeleton */}
               <div className="animate-pulse space-y-6">
@@ -244,19 +240,15 @@ const CoursePage = ({ params }) => {
                 </div>
               </div>
             </div>
-          </main>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   if (error || !courseData) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <TopBar />
-        <div className="flex flex-1">
-          <SideBar />
-          <main className="flex-1 transition-all duration-300 ease-in-out">
+      <AppShell>
+        <div className="flex-1">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               <div className="text-center py-12">
                 <div className="text-red-400 text-4xl mb-4">⚠️</div>
@@ -276,19 +268,13 @@ const CoursePage = ({ params }) => {
                 </Link>
               </div>
             </div>
-          </main>
         </div>
-      </div>
+      </AppShell>
     );
   }
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
-      <TopBar />
-
-      <div className="flex flex-1 min-h-0">
-        <SideBar />
-
-        <main className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out relative">
+    <AppShell fill>
+      <div className="flex-1 flex flex-col min-h-0 relative">
           {/* Course Header */}
           <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 flex-shrink-0">
             <div className="flex items-center justify-between">
@@ -716,9 +702,8 @@ const CoursePage = ({ params }) => {
               className="fixed inset-0 bg-black bg-opacity-50 z-20 lg:hidden"
             />
           )}
-        </main>
       </div>
-    </div>
+    </AppShell>
   );
 };
 

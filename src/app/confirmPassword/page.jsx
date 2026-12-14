@@ -5,9 +5,7 @@ import apiClient from '@/utils/apiClient';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast'
-import SideBar from '../component/SideBar'
-import TopBar from '../component/TopBar'
-import Footer from '../component/Footer'
+import AppShell from '../component/shell/AppShell'
 
 const page = () => {
 
@@ -136,11 +134,8 @@ const page = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <TopBar name={userData?.name} />
-      <div className="flex flex-1">
-        <SideBar />
-        <main className="flex-1 flex flex-col transition-all duration-300 ease-in-out">
+    <AppShell name={userData?.name}>
+      <div className="flex-1 flex flex-col">
           <div className="max-w-4xl mx-auto w-full px-4 py-8 flex-1">
             {/* Profile Header */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
@@ -248,10 +243,8 @@ const page = () => {
               </form>
             </div>
           </div>
-          <Footer />
-        </main>
       </div>
-    </div>
+    </AppShell>
   )
 }
 
