@@ -6,6 +6,7 @@ import frontendApi from '@/utils/frontendApiClient';
 import toast from "react-hot-toast";
 import AppShell from "../../component/shell/AppShell";
 import VideoDisplay from "@/app/component/VideoDisplay";
+import { youtubeVideoId } from "@/utils/youtube";
 import {
   PlayArrowRounded,
   MenuBookRounded,
@@ -147,7 +148,7 @@ const CoursePage = ({ params }) => {
       title: lecture.lecture_title,
       description:
         lecture.description || "No description available for this lecture.",
-      code: lecture.lecture_path.split("v=")[1],
+      code: youtubeVideoId(lecture.lecture_path),
       chapter: chapter.chapter_name,
       duration: lecture.duration || "0:00",
       chapterNumber: chapter.chapter_number,
