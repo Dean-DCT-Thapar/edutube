@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { needsPublicSearch } from "@/utils/searchRequest";
 import frontendApi from '@/utils/frontendApiClient';
 import SearchCard from "./SearchCard";
 import SearchBox from "./SearchBox";
@@ -275,94 +276,46 @@ export default function Browse({ initialQuery = '' }) {
     setSearchInitiated(true);
 
     try {
-      // Use cookie-based authentication - try advanced search first, fall back to basic search for guests
+      const body = {
+        query: query.trim(),
+        type,
+        page,
+        limit: 12,
+        filters: currentFilters,
+        sortBy: currentSortBy,
+        sortOrder: currentSortOrder
+      };
+      // Signed in: the advanced search. Without a session it answers 401 (the client has already
+      // tried a refresh); then the public search takes the same body and returns the same shape.
+      let response;
       try {
-        const response = await frontendApi.post('/api/advanced-search', {
-          query: query.trim(),
-          type,
-          page,
-          limit: 12,
-          filters: currentFilters,
-          sortBy: currentSortBy,
-          sortOrder: currentSortOrder
-        });
-
-        if (replace || page === 1) {
-          setResults(normalizeTeacherResults(response));
-        } else {
-          const normalized = normalizeTeacherResults(response);
-          // Append results for pagination
-          setResults(prev => ({
-            ...normalized,
-            teachers: [...prev.teachers, ...normalized.teachers],
-            courses: [...prev.courses, ...normalized.courses],
-            lectures: [...prev.lectures, ...normalized.lectures],
-            totalCount:
-              [...prev.teachers, ...normalized.teachers].length +
-              [...prev.courses, ...normalized.courses].length +
-              [...prev.lectures, ...normalized.lectures].length
-          }));
-        }
+        response = await frontendApi.post('/api/advanced-search', body);
       } catch (authError) {
-        if (authError.response?.status === 401) {
-          // For guest users or authentication issues, fall back to basic search
-          return handleBasicSearch(query, type);
-        }
-        throw authError; // Re-throw non-auth errors
+        if (!needsPublicSearch(authError)) throw authError;
+        response = await frontendApi.search(body);
+      }
+
+      const normalized = normalizeTeacherResults(response);
+      if (replace || page === 1) {
+        setResults(normalized);
+      } else {
+        // Append results for pagination
+        setResults(prev => ({
+          ...normalized,
+          teachers: [...prev.teachers, ...normalized.teachers],
+          courses: [...prev.courses, ...normalized.courses],
+          lectures: [...prev.lectures, ...normalized.lectures],
+          totalCount:
+            [...prev.teachers, ...normalized.teachers].length +
+            [...prev.courses, ...normalized.courses].length +
+            [...prev.lectures, ...normalized.lectures].length
+        }));
       }
 
       setShowSuggestions(false);
     } catch (error) {
       console.error('Search error:', error);
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        // Fallback to basic search for unauthenticated users
-        handleBasicSearch(query, type);
-      } else {
-        toast.error(error.response?.data?.message || 'Search failed');
-        setResults({
-          teachers: [],
-          courses: [],
-          lectures: [],
-          totalCount: 0,
-          hasMore: false,
-          page: 1,
-          limit: 10
-        });
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Fallback basic search for guests
-  const handleBasicSearch = async (query, type) => {
-    try {
-      const params = new URLSearchParams();
-      if (query) params.set('q', query);
-      if (type && type !== 'all') params.set('type', type);
-
-      const response = await frontendApi.get(`/api/search?${params.toString()}`);
-      
-      // Transform legacy response to new format
-      const transformedResults = {
-        teachers: response.filter(r => r.type === 'teacher').filter(hasTeacherCourses),
-        courses: response.filter(r => r.type === 'course'),
-        lectures: response.filter(r => r.type === 'lecture'),
-        totalCount: 0,
-        hasMore: false,
-        page: 1,
-        limit: response.length
-      };
-      transformedResults.totalCount =
-        transformedResults.teachers.length +
-        transformedResults.courses.length +
-        transformedResults.lectures.length;
-      
-      setResults(transformedResults);
-      setShowSuggestions(false);
-    } catch (error) {
-      console.error("Error with basic search:", error);
-      toast.error('Search failed');
+      toast.error(error.data?.message || 'Search failed');
       setResults({
         teachers: [],
         courses: [],
@@ -372,6 +325,8 @@ export default function Browse({ initialQuery = '' }) {
         page: 1,
         limit: 10
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 
