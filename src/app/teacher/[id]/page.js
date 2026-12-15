@@ -185,7 +185,7 @@ export default function TeacherPage() {
           <div className="text-center py-12">
             <SchoolRounded className="text-6xl text-gray-300 mb-4 mx-auto" />
             <p className="text-gray-500 text-lg">No courses available</p>
-            <p className="text-gray-400">This teacher hasn't created any courses yet.</p>
+            <p className="text-gray-400">This teacher hasn&apos;t created any courses yet.</p>
           </div>
         ) : (
           <div className="grid gap-4 sm:gap-6 sm:grid-cols-1 lg:grid-cols-2">

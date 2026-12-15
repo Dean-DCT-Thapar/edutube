@@ -29,6 +29,11 @@ const nextConfig = {
     HOSTNAME: '0.0.0.0',
     PORT: '4000',
   },
+  // Lint runs in CI on every PR (`npm run lint`). `next build` would lint too now that ESLint is
+  // installed; skip it there so a lint error fails the PR, never a Docker image build.
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   // Old addresses that still get typed or bookmarked. Query strings are kept (/search?q=x opens
   // /browse?q=x, which Browse searches for).
   async redirects() {
