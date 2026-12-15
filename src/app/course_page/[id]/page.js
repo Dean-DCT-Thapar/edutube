@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { notFound, useRouter, useSearchParams } from "next/navigation";
 import frontendApi from '@/utils/frontendApiClient';
 import toast from "react-hot-toast";
 import AppShell from "../../component/shell/AppShell";
 import VideoDisplay from "@/app/component/VideoDisplay";
 import { youtubeVideoId } from "@/utils/youtube";
+import { courseLoadFailure, firstLectureHref } from "@/utils/courseContent";
 import {
   PlayArrowRounded,
   MenuBookRounded,
@@ -66,8 +67,9 @@ const CoursePage = ({ params }) => {
       }
     } catch (error) {
       console.error("Error fetching course data:", error);
-      setError("Failed to load course data");
-      toast.error("Failed to load course data");
+      const failure = courseLoadFailure(error);
+      setError(failure);
+      if (failure === "failed") toast.error("Failed to load course data");
     } finally {
       setLoading(false);
     }
@@ -246,6 +248,9 @@ const CoursePage = ({ params }) => {
     );
   }
 
+  // No such course (404, or 400 for an id that isn't a number): the app's 404 page.
+  if (error === "missing") notFound();
+
   if (error || !courseData) {
     return (
       <AppShell>
@@ -254,18 +259,54 @@ const CoursePage = ({ params }) => {
               <div className="text-center py-12">
                 <div className="text-red-400 text-4xl mb-4">⚠️</div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                  Course Not Found
+                  Couldn&apos;t load this course
                 </h3>
                 <p className="text-gray-600 mb-6">
-                  {error ||
-                    "The course you are looking for could not be found."}
+                  Check your connection and try again.
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={fetchCourseData}
+                    className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg bg-primary-800 text-white hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:outline-none transition-all duration-200"
+                  >
+                    Try again
+                  </button>
+                  <Link
+                    href="/browse"
+                    className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-primary-500 focus:outline-none transition-all duration-200"
+                  >
+                    <ArrowBackRounded className="mr-2" />
+                    Browse courses
+                  </Link>
+                </div>
+              </div>
+            </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  // The course exists but has no chapters yet: nothing to play or list.
+  if (courseData.length === 0) {
+    return (
+      <AppShell>
+        <div className="flex-1">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              <div className="text-center py-12">
+                <VideoLibraryRounded className="text-4xl text-gray-400 mb-4" />
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                  No lectures yet
+                </h3>
+                <p className="text-gray-600 mb-6">
+                  This course has no lectures yet. Check back later.
                 </p>
                 <Link
-                  href="/dashboard"
+                  href="/browse"
                   className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg bg-primary-800 text-white hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:outline-none transition-all duration-200"
                 >
                   <ArrowBackRounded className="mr-2" />
-                  Back to Dashboard
+                  Browse courses
                 </Link>
               </div>
             </div>
@@ -273,6 +314,8 @@ const CoursePage = ({ params }) => {
       </AppShell>
     );
   }
+
+  const startHref = firstLectureHref(courseId, courseData);
   return (
     <AppShell fill>
       <div className="flex-1 flex flex-col min-h-0 relative">
@@ -532,13 +575,10 @@ const CoursePage = ({ params }) => {
                         </p>
                         <button
                           onClick={() => {
-                            if (courseData[0]?.lectures[0]) {
-                              router.push(
-                                `/course_page/${courseId}?chapter=1&lecture=1`
-                              );
-                            }
+                            if (startHref) router.push(startHref);
                           }}
-                          className="inline-flex items-center justify-center px-6 py-3 text-base font-medium rounded-lg bg-primary-800 text-white hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:outline-none transition-all duration-200"
+                          disabled={!startHref}
+                          className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center px-6 py-3 text-base font-medium rounded-lg bg-primary-800 text-white hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:outline-none transition-all duration-200"
                         >
                           <PlayArrowRounded className="mr-2" />
                           Start Course

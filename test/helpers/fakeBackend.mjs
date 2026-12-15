@@ -1,6 +1,7 @@
 // A stand-in for the backend's auth endpoints, enough for the refresh route and the page guard.
 // Access tokens look like JWTs (the role is in the payload) but are only valid if this server
 // issued them. Refresh cookies are `refresh-<role>`; `refresh-revoked` is refused.
+// `extra(req, body)` may answer other requests: return [status, json] or undefined.
 import { createServer } from 'node:http';
 
 const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -9,7 +10,7 @@ export function fakeJwt(role, id = 1) {
     return `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ id, name: `${role} user`, role })}.sig-${Math.random().toString(36).slice(2)}`;
 }
 
-export async function startFakeBackend() {
+export async function startFakeBackend({ extra } = {}) {
     const issued = new Map(); // token -> role
     const calls = [];
 
@@ -25,8 +26,12 @@ export async function startFakeBackend() {
             res.writeHead(status, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify(body));
         };
-        req.resume();
+        const chunks = [];
+        req.on('data', (chunk) => chunks.push(chunk));
         req.on('end', () => {
+            const raw = Buffer.concat(chunks).toString();
+            const answer = extra?.(req, raw ? JSON.parse(raw) : undefined);
+            if (answer) return send(...answer);
             if (req.method === 'POST' && req.url === '/api/auth/refresh-token') {
                 const cookie = /(?:^|;\s*)refreshToken=([^;]*)/.exec(req.headers.cookie || '')?.[1];
                 if (!cookie) return send(401, { message: 'Refresh token not found' });
