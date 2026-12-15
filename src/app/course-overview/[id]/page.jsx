@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { notFound, useRouter, useParams } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
 import toast from 'react-hot-toast';
 import AppShell from '../../component/shell/AppShell';
@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { API_ENDPOINTS } from '@/utils/apiConfig';
 import { isAuthenticated } from '@/utils/auth';
 import { redirectToLogin } from '@/utils/loginRedirect';
+import { courseLoadFailure, firstLectureHref } from '@/utils/courseContent';
 import {
     PlayCircleOutlineRounded,
     SchoolRounded,
@@ -31,6 +32,8 @@ export default function CourseOverview() {
     const [chapters, setChapters] = useState([]);
     const [loading, setLoading] = useState(true);
     const [courseDataLoaded, setCourseDataLoaded] = useState(false);
+    // Why there's no course to show: 'empty' (no chapters yet), 'missing' or 'failed'.
+    const [loadProblem, setLoadProblem] = useState(null);
     const [enrolling, setEnrolling] = useState(false);
     const [unenrolling, setUnenrolling] = useState(false);
     const [isEnrolled, setIsEnrolled] = useState(false);
@@ -46,6 +49,7 @@ export default function CourseOverview() {
     const fetchCourseDetails = async () => {
         try {
             setLoading(true);
+            setLoadProblem(null);
             const courseData = await frontendApi.get(`/api/courses/${courseId}`);
             
             if (courseData && courseData.length > 0) {
@@ -70,11 +74,15 @@ export default function CourseOverview() {
                 );
                 setCourseDataLoaded(true);
             } else {
-                throw new Error('No course data received');
+                // The course exists (the backend 404s otherwise) but has no chapters yet.
+                setLoadProblem('empty');
+                setCourseDataLoaded(false);
             }
         } catch (error) {
             console.error('Error fetching course details:', error);
-            toast.error('Failed to load course details');
+            const failure = courseLoadFailure(error);
+            setLoadProblem(failure);
+            if (failure === 'failed') toast.error('Failed to load course details');
             setCourseDataLoaded(false);
         } finally {
             setLoading(false);
@@ -187,11 +195,10 @@ export default function CourseOverview() {
         }
     };
 
+    const startHref = firstLectureHref(courseId, chapters);
     const handleStartLearning = () => {
-        if (chapters.length > 0 && chapters[0].lectures.length > 0) {
-            // Allow access to course content regardless of enrollment status
-            router.push(`/course_page/${courseId}?chapter=1&lecture=1`);
-        }
+        // Allow access to course content regardless of enrollment status
+        if (startHref) router.push(startHref);
     };
 
     const getTotalLectures = () => {
@@ -234,19 +241,38 @@ export default function CourseOverview() {
         );
     }
 
+    // No such course (404, or 400 for an id that isn't a number): the app's 404 page.
+    if (loadProblem === 'missing') notFound();
+
     if (!course) {
+        const empty = loadProblem === 'empty';
         return (
             <AppShell>
                 <div className="flex-1 min-w-0 overflow-x-hidden">
                         <div className="max-w-4xl mx-auto px-4 py-8">
                             <div className="text-center">
-                                <h1 className="text-2xl font-bold text-gray-900 mb-4">Course not found</h1>
-                                <button
-                                    onClick={() => router.back()}
-                                    className="text-primary-600 hover:text-primary-700"
-                                >
-                                    ← Go back
-                                </button>
+                                <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                                    {empty ? 'No lectures yet' : 'Couldn’t load this course'}
+                                </h1>
+                                <p className="text-gray-600 mb-6">
+                                    {empty
+                                        ? 'This course has no lectures yet. Check back later.'
+                                        : 'Check your connection and try again.'}
+                                </p>
+                                <div className="flex items-center justify-center gap-4">
+                                    {!empty && (
+                                        <button
+                                            type="button"
+                                            onClick={fetchCourseDetails}
+                                            className="bg-primary-600 text-white py-2 px-4 rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                                        >
+                                            Try again
+                                        </button>
+                                    )}
+                                    <Link href="/browse" className="text-primary-600 hover:text-primary-700">
+                                        ← Back to Browse
+                                    </Link>
+                                </div>
                             </div>
                         </div>
                 </div>

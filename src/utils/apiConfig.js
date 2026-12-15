@@ -47,7 +47,7 @@ export const API_ENDPOINTS = {
   GET_VIDEO_PROGRESS: (lectureId) => `/api/watch-history/getVideoProgress/${lectureId}`,
   
   // Search
-  SEARCH: '/api/search',                    // Legacy search
+  SEARCH: '/api/search',                    // Public search (guests)
   ADVANCED_SEARCH: '/api/advanced-search', // New advanced search
   QUICK_SEARCH: '/api/quick-search',       // Autocomplete suggestions
   

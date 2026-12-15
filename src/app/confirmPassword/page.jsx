@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import apiClient from '@/utils/apiClient';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
+import { MIN_PASSWORD_LENGTH, isLongEnoughPassword } from '@/utils/passwordRules';
 import toast from 'react-hot-toast'
 import AppShell from '../component/shell/AppShell'
 
@@ -56,8 +57,8 @@ const page = () => {
     event.preventDefault();
     
     //Validate new password
-    if (!validateNewPassword(formValues.newPassword)) {
-      toast.error('New Password must be at least 6 characters long.');
+    if (!isLongEnoughPassword(formValues.newPassword)) {
+      toast.error(`New Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       return;
     }
 
@@ -86,7 +87,8 @@ const page = () => {
       router.push('/dashboard');
 
     }catch(error){
-        if(error.response.data.status === 401){
+        // A network failure has no response; only a 401 means the current password was wrong.
+        if(error.response?.status === 401 || error.response?.data?.status === 401){
             toast.error("Invalid current password");
             setFormValues({
                 oldPassword: '',
@@ -99,39 +101,6 @@ const page = () => {
         }
       }
     }
-
-  const validateNewPassword = (password) => {
-    const minLength = 6;
-    return password.length > minLength;
-  };
-
-  const handleClick = (e) => {
-    e.preventDefault();
-    const oldPass = document.querySelector('#oldPassword').value;
-    const newPass = document.querySelector('#newPassword').value;
-    const confirmPass = document.querySelector('#confirmPassword').value;
-
-    if (!validateNewPassword(newPass)) {
-      alert('New Password must be at least 6 characters long.');
-      return;
-    }
-
-    if (checkOldPassword(oldPass)) {
-      if (newPass === confirmPass) {
-        alert('Password Changed Successfully');
-        console.log(oldPass, newPass, confirmPass);
-        window.location.reload();
-      } else {
-        alert('Passwords do not match');
-      }
-    } else {
-      alert('Old Password is Incorrect');
-    }
-  };
-
-  const checkOldPassword = (oldPassword) => {
-    return oldPassword === '123456';
-  };
 
   return (
     <AppShell name={userData?.name}>
@@ -220,7 +189,7 @@ const page = () => {
                 <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
                   <h4 className="text-sm font-medium text-blue-900 mb-2">Password Requirements:</h4>
                   <ul className="text-sm text-blue-700 space-y-1">
-                    <li>• Must be more than 6 characters long</li>
+                    <li>• At least {MIN_PASSWORD_LENGTH} characters long</li>
                   </ul>
                 </div>
 

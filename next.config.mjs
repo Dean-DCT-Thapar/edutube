@@ -29,6 +29,15 @@ const nextConfig = {
     HOSTNAME: '0.0.0.0',
     PORT: '4000',
   },
+  // Old addresses that still get typed or bookmarked. Query strings are kept (/search?q=x opens
+  // /browse?q=x, which Browse searches for).
+  async redirects() {
+    return [
+      { source: '/search', destination: '/browse', permanent: false },
+      // The admin Profile page was a placeholder; an admin's account settings live here.
+      { source: '/admin-dashboard/profile', destination: '/admin-dashboard/settings', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

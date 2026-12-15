@@ -181,9 +181,9 @@ class FrontendApiClient {
     });
   }
 
-  async search(query, options = {}) {
-    const params = new URLSearchParams({ query, ...options });
-    return this.get(`/api/search?${params}`);
+  /** Public search (no session needed); same body and result as /api/advanced-search. */
+  async search(body) {
+    return this.post('/api/search', body);
   }
 
   async quickSearch(query) {
