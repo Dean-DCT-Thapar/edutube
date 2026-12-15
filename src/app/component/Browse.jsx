@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { needsPublicSearch } from "@/utils/searchRequest";
 import frontendApi from '@/utils/frontendApiClient';
 import SearchCard from "./SearchCard";
-import SearchBox from "./SearchBox";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { 
