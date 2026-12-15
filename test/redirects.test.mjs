@@ -10,6 +10,10 @@ test('/search opens Browse (the query string is kept by Next)', () => {
     assert.deepEqual(target('/search'), { source: '/search', destination: '/browse', permanent: false });
 });
 
+test('the placeholder admin Profile page opens admin Settings', () => {
+    assert.equal(target('/admin-dashboard/profile')?.destination, '/admin-dashboard/settings');
+});
+
 test('redirects are temporary and stay on the site', () => {
     for (const r of redirects) {
         assert.equal(r.permanent, false, r.source);

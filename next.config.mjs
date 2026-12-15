@@ -34,6 +34,8 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/search', destination: '/browse', permanent: false },
+      // The admin Profile page was a placeholder; an admin's account settings live here.
+      { source: '/admin-dashboard/profile', destination: '/admin-dashboard/settings', permanent: false },
     ];
   },
   async headers() {
