@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import YouTube from 'react-youtube';
 import frontendApi from '@/utils/frontendApiClient';
+import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
+import { createWatchSaver, resumeSecond } from '@/utils/watchSaver';
 
 /** YouTube IFrame API error codes (YT.PlayerError). */
 function describeYouTubeError(code) {
@@ -21,15 +23,49 @@ function describeYouTubeError(code) {
   }
 }
 
+/** A player method's number, or null when the player can't answer (being torn down). */
+function readPlayer(player, method) {
+  try {
+    const value = player?.[method]?.();
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** YT.PlayerState values. */
+const ENDED = 0;
+const PLAYING = 1;
+const PAUSED = 2;
+
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+/** How long to wait for the player to know the length before seeking anyway. */
+const LENGTH_WAIT_MS = 5000;
+const LENGTH_POLL_MS = 250;
+
+function sendSave(payload, { keepalive }) {
+  return frontendApi.post('/api/watch-history', payload, keepalive ? { keepalive: true } : {});
+}
+
+/**
+ * The lecture player. Progress is saved by watchSaver (every SAVE_EVERY_MS while playing, at once
+ * on pause, end, tab hidden or closed, lecture change and unmount); a lecture reopens at its saved
+ * second (resumeSecond). Guests are not saved and their progress is not asked for.
+ */
 const VideoDisplay = (props) => {
-  const [player, setPlayer] = useState(null);
+  const lectureId = props?.lec_id ?? null;
   const containerRef = useRef(null);
-  const lastSentRef = useRef(0);
-  const [resumeProgress, setResumeProgress] = useState(0); // Store progress percentage
-  const [playerReady, setPlayerReady] = useState(false);
+  const playerRef = useRef(null);
+  const saverRef = useRef(null);
+  if (saverRef.current === null) saverRef.current = createWatchSaver({ send: sendSave });
+  const [viewer, setViewer] = useState('unknown'); // then 'user' or 'guest'
+  const [readyLecture, setReadyLecture] = useState(null); // the lecture whose player is ready
+  const [resume, setResume] = useState({ lectureId: null, second: 0 });
   const [playerError, setPlayerError] = useState(null);
-  /** Set synchronously in onError so pending seek timers skip before React re-renders. */
+  /** Set synchronously in onError so a pending seek skips before React re-renders. */
   const blockResumeSeekRef = useRef(false);
+  const seekedRef = useRef(null); // the lecture already sought to its saved second
 
   const youtubeOpts = useMemo(() => {
     // IFrame API: `origin` must be the parent page origin (not youtube.com) or postMessage can fail.
@@ -52,166 +88,134 @@ const VideoDisplay = (props) => {
     };
   }, []);
 
-  const sendWatchHistory = async () => {
-    if (!player) return;
-    
-    // Validate required props
-    if (!props.lec_id) {
-      console.warn('No lecture ID provided, skipping watch history update');
-      return;
-    }
-    
-    // Get the current time in milliseconds.
-    const now = Date.now();
-    // If the last send was less than 5 seconds ago, skip sending.
-    if (now - lastSentRef.current < 5001) {
-      console.log("Skipping sending watch history - throttling active.");
-      return;
-    }
-    
-    // Update the last send time.
-    lastSentRef.current = now;
-    
-    try {
-      const currentTime = player.getCurrentTime();
-      const duration = player.getDuration();
-      const progress = duration ? (currentTime / duration) * 100 : 0;
-
-      if(progress === 0){
-        return;
-      }
-
-      console.log('Sending watch history:', { 
-        lecture_id: props.lec_id, 
-        progress: Math.round(progress),
-        current_time: Math.floor(currentTime)
+  // Signed in or a guest: the same check the shell makes (shared when they mount together).
+  useEffect(() => {
+    let cancelled = false;
+    verifyAuthOnce()
+      .then(() => {
+        if (!cancelled) setViewer('user');
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        // A passing failure is not a guest: try, and stop at the first 401.
+        setViewer(isSignedOutError(error) ? 'guest' : 'user');
       });
-      await frontendApi.post('/api/watch-history', {
-        lecture_id: props.lec_id,  // Fixed: use lecture_id instead of videoId
-        progress: Math.round(progress),  // Round progress to avoid decimals
-        current_time: Math.floor(currentTime)  // Send actual current time in seconds
-      });
-      console.log('Watch history sent successfully');
-    } catch (error) {
-      console.error('Error in sendWatchHistory:', error);
-      console.error('Error details:', error.message);
-    }
-  };
-
-  const handleClickOutside = (event) => {
-    try {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        sendWatchHistory();
-      }
-    } catch (error) {
-      console.error('Error in handleClickOutside:', error);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
-    const addClickListener = () => {
-      try {
-        if (typeof document !== 'undefined' && document.addEventListener) {
-          document.addEventListener('click', handleClickOutside, true);
-        }
-      } catch (error) {
-        console.error('Error adding click listener:', error);
-      }
+    if (viewer === 'guest') saverRef.current.setSignedIn(false);
+  }, [viewer]);
+
+  /** Reads where the player is into the saver (only a real position, never a torn-down 0). */
+  const notePosition = useCallback(() => {
+    const player = playerRef.current;
+    const second = readPlayer(player, 'getCurrentTime');
+    if (second !== null && second > 0) saverRef.current.observe(second, readPlayer(player, 'getDuration'));
+  }, []);
+
+  // One lecture at a time. When it changes (Next, Previous, a playlist link) or the player goes
+  // away, the old lecture is saved where it was. A layout effect, so the old player can still be
+  // read (it is torn down right after); if it can't, the last poll's second is used.
+  useBrowserLayoutEffect(() => {
+    const saver = saverRef.current;
+    saver.setLecture(lectureId);
+    return () => {
+      notePosition();
+      playerRef.current = null;
+      saver.flush('change');
     };
+  }, [lectureId, notePosition]);
 
-    const removeClickListener = () => {
-      try {
-        if (typeof document !== 'undefined' && document.removeEventListener) {
-          document.removeEventListener('click', handleClickOutside, true);
-        }
-        sendWatchHistory();
-      } catch (error) {
-        console.error('Error removing click listener:', error);
-      }
-    };
-
-    addClickListener();
-    return removeClickListener;
-  }, [player]);
-
-  // Fetch resume position when component mounts or lec_id changes
+  // The poll: where the player is, once a second; saves every SAVE_EVERY_MS while playing.
   useEffect(() => {
-    const fetchVideoProgress = async () => {
-      try {
-        console.log('Fetching video progress for lecture ID:', props.lec_id);
-        
-        // Fetch progress from watch history
-        if (props.lec_id) {
-          console.log('Making API call to get video progress...');
-          const response = await frontendApi.get(`/api/watch-history/getVideoProgress/${props.lec_id}`);
-          console.log('API response:', response);
-          
-          const progress = response.progress || 0;
-          if (progress > 0) {
-            setResumeProgress(progress); // Store the progress percentage
-            console.log('Will resume from progress:', progress, '% (will calculate time after video loads)');
-          } else {
-            console.log('No progress found, starting from beginning');
-            setResumeProgress(0);
-          }
-        } else {
-          console.log('No lecture ID provided, skipping progress fetch');
-        }
-      } catch (error) {
-        console.error('Error fetching video progress:', error);
-        setResumeProgress(0);
-      }
+    const timer = setInterval(() => {
+      const player = playerRef.current;
+      if (!player) return;
+      saverRef.current.tick(readPlayer(player, 'getCurrentTime'), readPlayer(player, 'getDuration'));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Tab hidden or page closed: save now, in a request that outlives the page.
+  useEffect(() => {
+    const flush = (reason) => {
+      notePosition();
+      saverRef.current.flush(reason, { keepalive: true });
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush('hidden');
+    };
+    const onPageHide = () => flush('pagehide');
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [notePosition]);
 
-    // Only fetch if we have a valid lecture ID
-    if (props && props.lec_id) {
-      fetchVideoProgress();
-    } else {
-      console.log('Skipping progress fetch - no valid lecture ID');
-      setResumeProgress(0);
-    }
-  }, [props?.lec_id]);
+  // The saved second of this lecture (signed in only).
+  useEffect(() => {
+    if (viewer !== 'user' || !lectureId) return undefined;
+    let cancelled = false;
+    frontendApi
+      .get(`/api/watch-history/getVideoProgress/${encodeURIComponent(lectureId)}`)
+      .then((response) => {
+        if (!cancelled) setResume({ lectureId, second: Number(response?.current_time) || 0 });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        if (error?.status === 401) setViewer('guest');
+        setResume({ lectureId, second: 0 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewer, lectureId]);
 
-  // Reset error state when switching videos.
+  // Reset the player state when switching videos.
   useEffect(() => {
     setPlayerError(null);
+    setReadyLecture(null);
     blockResumeSeekRef.current = false;
-  }, [props?.video_code, props?.lec_id]);
+    seekedRef.current = null;
+  }, [props?.video_code, lectureId]);
 
-  // Resume playback position after load (do not seek after embed errors — player may be torn down).
+  // Seek to the saved second once the player is ready (not after an embed error: the player may
+  // be torn down). The length decides the "last part" rule, so wait briefly for the player to know it.
   useEffect(() => {
-    if (playerError || blockResumeSeekRef.current) {
-      return;
-    }
-    if (!player || !playerReady || resumeProgress <= 0) {
-      return;
-    }
+    if (playerError || readyLecture === null || readyLecture !== lectureId) return undefined;
+    if (resume.lectureId !== lectureId || seekedRef.current === lectureId) return undefined;
+    const player = playerRef.current;
+    if (!player) return undefined;
 
-    const seekTimer = setTimeout(() => {
+    let timer = null;
+    const startedAt = Date.now();
+    const attempt = () => {
+      if (blockResumeSeekRef.current || playerRef.current !== player) return;
+      const length = readPlayer(player, 'getDuration') ?? 0;
+      if (length <= 0 && Date.now() - startedAt < LENGTH_WAIT_MS) {
+        timer = setTimeout(attempt, LENGTH_POLL_MS);
+        return;
+      }
+      seekedRef.current = lectureId;
+      const second = resumeSecond(resume.second, length);
+      if (second <= 0) return;
       try {
-        if (blockResumeSeekRef.current) {
-          return;
-        }
-        if (!player || typeof player.getDuration !== 'function' || typeof player.seekTo !== 'function') {
-          return;
-        }
-        const actualDuration = player.getDuration();
-        if (!actualDuration || actualDuration <= 0) {
-          return;
-        }
-        const seekTime = (resumeProgress / 100) * actualDuration;
-        player.seekTo(seekTime, true);
+        player.seekTo(second, true);
       } catch (error) {
         console.error('Error seeking to resume position:', error);
       }
-    }, 1500);
-
-    return () => {
-      clearTimeout(seekTimer);
     };
-  }, [player, playerReady, resumeProgress, playerError]);
+    attempt();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [readyLecture, lectureId, resume, playerError]);
 
-  // Save the YouTube player instance when it's ready.
   // Hooks must run unconditionally (avoid React #418 hydration errors).
   if (!props?.video_code) {
     return (
@@ -224,42 +228,44 @@ const VideoDisplay = (props) => {
   }
 
   const onPlayerReady = (event) => {
-    console.log('Player ready event received');
-    try {
-      // Additional safety checks
-      if (!event || !event.target) {
-        console.error('Invalid player ready event:', event);
-        return;
-      }
-      
-      const playerInstance = event.target;
-      
-      // Verify the player has the required methods
-      if (typeof playerInstance.getCurrentTime !== 'function' || 
-          typeof playerInstance.getDuration !== 'function' || 
-          typeof playerInstance.seekTo !== 'function') {
-        console.error('Player instance missing required methods');
-        return;
-      }
+    const playerInstance = event?.target;
+    // Verify the player has the methods the saver and the resume need.
+    if (!playerInstance ||
+        typeof playerInstance.getCurrentTime !== 'function' ||
+        typeof playerInstance.getDuration !== 'function' ||
+        typeof playerInstance.seekTo !== 'function') {
+      console.error('Player instance missing required methods');
+      return;
+    }
 
+    try {
       // iframe allow list; parent Permissions-Policy must delegate to YouTube (see next.config.mjs).
-      if (typeof playerInstance.getIframe === 'function') {
-        const iframe = playerInstance.getIframe();
-        if (iframe) {
-          iframe.setAttribute(
-            'allow',
-            'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen'
-          );
-          iframe.setAttribute('allowfullscreen', 'true');
-        }
+      const iframe = typeof playerInstance.getIframe === 'function' ? playerInstance.getIframe() : null;
+      if (iframe) {
+        iframe.setAttribute(
+          'allow',
+          'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen'
+        );
+        iframe.setAttribute('allowfullscreen', 'true');
       }
-      
-      console.log('Player ready and validated');
-      setPlayer(playerInstance);
-      setPlayerReady(true);
     } catch (error) {
       console.error('Error in onPlayerReady:', error);
     }
+
+    playerRef.current = playerInstance;
+    setReadyLecture(lectureId);
+  };
+
+  const onPlayerStateChange = (event) => {
+    const player = event?.target;
+    // A late event from a player that was already replaced is not about this lecture.
+    if (!player || player !== playerRef.current) return;
+    const saver = saverRef.current;
+    const second = readPlayer(player, 'getCurrentTime');
+    const length = readPlayer(player, 'getDuration');
+    if (event.data === PLAYING) saver.play(second, length);
+    else if (event.data === PAUSED) saver.pause(second, length);
+    else if (event.data === ENDED) saver.end(length);
   };
 
   return (
@@ -277,13 +283,14 @@ const VideoDisplay = (props) => {
                   const code = error?.data;
                   console.error('YouTube player error:', code, error);
                   blockResumeSeekRef.current = true;
-                  setPlayerReady(false);
-                  setPlayer(null);
+                  // Save where it was before the player goes.
+                  notePosition();
+                  saverRef.current.flush('error');
+                  playerRef.current = null;
+                  setReadyLecture(null);
                   setPlayerError(typeof code === 'number' ? code : 'embed-error');
                 }}
-                onStateChange={(event) => {
-                  console.log('YouTube player state changed:', event.data);
-                }}
+                onStateChange={onPlayerStateChange}
                 style={{
                   width: '100%',
                   height: '100%'
