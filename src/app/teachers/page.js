@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import frontendApi from '@/utils/frontendApiClient';
 import Link from "next/link";
 import toast from "react-hot-toast";
-import AppShell from '../component/shell/AppShell';
+import StudentFrame from '../component/StudentFrame';
 import {
   PersonRounded,
   SearchRounded,
@@ -96,7 +96,7 @@ export default function TeachersPage() {
   };
 
   return (
-    <AppShell>
+    <StudentFrame footer>
       <div className="flex-1 flex flex-col p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto w-full flex-1">
       {/* Header - Mobile responsive */}
@@ -247,6 +247,6 @@ export default function TeachersPage() {
       )}
           </div>
       </div>
-    </AppShell>
+    </StudentFrame>
   );
 }

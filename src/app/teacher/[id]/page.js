@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import frontendApi from '@/utils/frontendApiClient';
 import Link from "next/link";
 import toast from "react-hot-toast";
-import AppShell from '../../component/shell/AppShell';
+import StudentFrame from '../../component/StudentFrame';
 import {
   PersonRounded,
   EmailRounded,
@@ -65,7 +65,7 @@ export default function TeacherPage() {
 
   if (loading) {
     return (
-      <AppShell>
+      <StudentFrame oldFrame="clipRow">
         <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center justify-center py-20">
@@ -73,13 +73,13 @@ export default function TeacherPage() {
               </div>
             </div>
         </div>
-      </AppShell>
+      </StudentFrame>
     );
   }
 
   if (error || !teacher) {
     return (
-      <AppShell>
+      <StudentFrame oldFrame="clipRow">
         <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <div className="max-w-7xl mx-auto">
               <div className="text-center py-20">
@@ -96,12 +96,12 @@ export default function TeacherPage() {
               </div>
             </div>
         </div>
-      </AppShell>
+      </StudentFrame>
     );
   }
 
   return (
-    <AppShell>
+    <StudentFrame oldFrame="clipRow" footer>
       <div className="flex-1 min-w-0 flex flex-col p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto w-full min-w-0 flex-1">{/* Back Button */}
       <div className="mb-6">
@@ -258,6 +258,6 @@ export default function TeacherPage() {
       </div>
           </div>
       </div>
-    </AppShell>
+    </StudentFrame>
   );
 }

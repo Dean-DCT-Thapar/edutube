@@ -6,7 +6,7 @@ import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import { MIN_PASSWORD_LENGTH, isLongEnoughPassword } from '@/utils/passwordRules';
 import toast from 'react-hot-toast'
-import AppShell from '../component/shell/AppShell'
+import StudentFrame from '../component/StudentFrame'
 
 const page = () => {
 
@@ -103,7 +103,7 @@ const page = () => {
     }
 
   return (
-    <AppShell name={userData?.name}>
+    <StudentFrame name={userData?.name} footer>
       <div className="flex-1 flex flex-col">
           <div className="max-w-4xl mx-auto w-full px-4 py-8 flex-1">
             {/* Profile Header */}
@@ -213,7 +213,7 @@ const page = () => {
             </div>
           </div>
       </div>
-    </AppShell>
+    </StudentFrame>
   )
 }
 
