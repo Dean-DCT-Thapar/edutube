@@ -1,7 +1,11 @@
 import SystemFrame from './component/shell/SystemFrame';
+import { LegacyLoading } from '@/legacy/system/LegacySystemPage';
+import { resolveLook } from '@/utils/look';
 
 // While the next page's server part loads: the shell, and placeholder blocks in the content.
 export default function Loading() {
+  // The old look: the old pages' spinner, without the app shell (src/utils/look.js).
+  if (resolveLook(process.env) !== 'new') return <LegacyLoading />;
   return (
     <SystemFrame>
       <div aria-busy="true" aria-live="polite" className="animate-pulse py-4">

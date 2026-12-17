@@ -69,7 +69,7 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-look="new"][data-theme="dark"] {
   --bg: #0f0f0f;
   --surface: #181818;
   --raised: #212121;
@@ -95,7 +95,7 @@
   --done: #8cc5a0;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root[data-look="new"]:not([data-theme="light"]) {
     --bg: #0f0f0f;
     --surface: #181818;
     --raised: #212121;
@@ -120,6 +120,22 @@
     --focus: #9db4dc;
     --done: #8cc5a0;
   }
+}
+
+/* ---------- The two looks ----------
+   <html data-look> is "new" (the redesign) or "old" (the look from before it), chosen per request
+   from EDUTUBE_REDESIGN (src/utils/look.js). The dark rules above apply to the new look only, so
+   with the old look the direction A tokens stay light (the Analytics page uses them).
+   font-poppins / font-montserrat (tailwind.config.mjs) are Inter in the new look and the old
+   Google fonts in the old one (layout.js loads those only for the old look). */
+:root {
+  --font-poppins: var(--font-sans);
+  --font-montserrat: var(--font-sans);
+}
+:root[data-look="old"] {
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-poppins: 'Poppins', sans-serif;
+  --font-montserrat: 'Montserrat', sans-serif;
 }
 
 :root {
@@ -208,6 +224,11 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+/* The old look's body font, as before the redesign. */
+:root[data-look="old"] body {
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  font-feature-settings: normal;
 }
 
 /* Focus styles for accessibility */
