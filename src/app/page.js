@@ -146,7 +146,7 @@ export default function Page() {
               <div className="space-y-6">
                 <div className="inline-flex items-center space-x-2 bg-white/20 backdrop-blur-sm text-white px-6 py-3 rounded-full text-sm font-medium animate-bounce-in border border-white/30">
                   <StarRounded className="w-4 h-4" />
-                  <span>Thapar University's Premier Learning Platform</span>
+                  <span>Thapar University&apos;s Premier Learning Platform</span>
                 </div>
                 
                 <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white leading-tight drop-shadow-2xl">
@@ -156,7 +156,7 @@ export default function Page() {
                 </h1>
                 
                 <p className="text-lg sm:text-xl text-gray-200 leading-relaxed max-w-2xl mx-auto lg:mx-0 drop-shadow-lg">
-                  Transform your academic journey with EduTube's cutting-edge digital learning platform. 
+                  Transform your academic journey with EduTube&apos;s cutting-edge digital learning platform. 
                   Access premium courses, track your progress, and excel like never before.
                 </p>
               </div>
