@@ -6,7 +6,7 @@ import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import React from 'react';
-import AppShell from '../component/shell/AppShell';
+import StudentFrame from '../component/StudentFrame';
 import SkeletonCourseCard from '../component/SkeletonCourseCard';
 import SkeletonVidCard from '../component/SkeletonVidCard';
 import CurrentDate from '../component/CurrentDate';
@@ -86,7 +86,7 @@ export default function Dashboard() {
 
     if (isLoading) {
         return (
-            <AppShell>
+            <StudentFrame oldFrame="clip">
                 <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
                         <div className="max-w-7xl mx-auto space-y-6">
                             <div className="animate-pulse bg-gray-200 h-32 rounded-xl"></div>
@@ -98,7 +98,7 @@ export default function Dashboard() {
                             </div>
                         </div>
                 </div>
-            </AppShell>
+            </StudentFrame>
         );
     }
 
@@ -163,7 +163,7 @@ export default function Dashboard() {
     const hasMoreCourses = enrolledCourses.length > 8;
 
     return (
-        <AppShell name={userData?.name}>
+        <StudentFrame name={userData?.name} oldFrame="clip" footer>
             <div className="flex-1 min-w-0">
                     {/* Hero Section - Mobile Responsive */}
                     <section className="relative overflow-hidden bg-gradient-to-br from-primary-800 via-primary-700 to-primary-900">
@@ -337,6 +337,6 @@ export default function Dashboard() {
                     </div>
                     
             </div>
-        </AppShell>
+        </StudentFrame>
     );
 }

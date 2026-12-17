@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { notFound, useRouter, useParams } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
 import toast from 'react-hot-toast';
-import AppShell from '../../component/shell/AppShell';
+import StudentFrame from '../../component/StudentFrame';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/utils/apiConfig';
 import { isAuthenticated } from '@/utils/auth';
@@ -230,14 +230,14 @@ export default function CourseOverview() {
 
     if (loading) {
         return (
-            <AppShell>
+            <StudentFrame oldFrame="block">
                 <div className="flex-1 min-w-0 overflow-x-hidden">
                         <div className="flex justify-center items-center h-96">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                             <span className="ml-2 text-gray-600">Loading course details...</span>
                         </div>
                 </div>
-            </AppShell>
+            </StudentFrame>
         );
     }
 
@@ -247,7 +247,7 @@ export default function CourseOverview() {
     if (!course) {
         const empty = loadProblem === 'empty';
         return (
-            <AppShell>
+            <StudentFrame oldFrame="block">
                 <div className="flex-1 min-w-0 overflow-x-hidden">
                         <div className="max-w-4xl mx-auto px-4 py-8">
                             <div className="text-center">
@@ -276,12 +276,12 @@ export default function CourseOverview() {
                             </div>
                         </div>
                 </div>
-            </AppShell>
+            </StudentFrame>
         );
     }
 
     return (
-        <AppShell>
+        <StudentFrame oldFrame="block" footer>
             <div className="flex-1 min-w-0 overflow-x-hidden">
                     <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 py-5 sm:py-8">
                         {/* Back button */}
@@ -552,6 +552,6 @@ export default function CourseOverview() {
                     </div>
 
             </div>
-        </AppShell>
+        </StudentFrame>
     );
 }
