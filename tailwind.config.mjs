@@ -4,6 +4,8 @@ export default {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // The old look's layouts and pages (until the redesign ships).
+    "./src/legacy/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
@@ -81,11 +83,12 @@ export default {
           600: '#e53e3e',
         },
       },
-      // Inter everywhere (self-hosted, @fontsource-variable/inter). The old names map to it too.
+      // Inter in the redesign (self-hosted, @fontsource-variable/inter); the old names map to it
+      // too. The old look sets these variables to its own fonts (globals.css, data-look="old").
       fontFamily: {
         sans: ['var(--font-sans)'],
-        poppins: ['var(--font-sans)'],
-        montserrat: ['var(--font-sans)'],
+        poppins: ['var(--font-poppins)'],
+        montserrat: ['var(--font-montserrat)'],
       },
       spacing: {
         '0.128': '0.128rem',

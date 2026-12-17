@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
 import frontendApi from '@/utils/frontendApiClient';
 import toast from "react-hot-toast";
-import AppShell from "../../component/shell/AppShell";
+import StudentFrame from "../../component/StudentFrame";
 import VideoDisplay from "@/app/component/VideoDisplay";
 import { youtubeVideoId } from "@/utils/youtube";
 import { courseLoadFailure, firstLectureHref } from "@/utils/courseContent";
@@ -230,7 +230,7 @@ const CoursePage = ({ params }) => {
 
   if (loading) {
     return (
-      <AppShell>
+      <StudentFrame>
         <div className="flex-1">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               {/* Loading skeleton */}
@@ -244,7 +244,7 @@ const CoursePage = ({ params }) => {
               </div>
             </div>
         </div>
-      </AppShell>
+      </StudentFrame>
     );
   }
 
@@ -253,7 +253,7 @@ const CoursePage = ({ params }) => {
 
   if (error || !courseData) {
     return (
-      <AppShell>
+      <StudentFrame>
         <div className="flex-1">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               <div className="text-center py-12">
@@ -283,14 +283,14 @@ const CoursePage = ({ params }) => {
               </div>
             </div>
         </div>
-      </AppShell>
+      </StudentFrame>
     );
   }
 
   // The course exists but has no chapters yet: nothing to play or list.
   if (courseData.length === 0) {
     return (
-      <AppShell>
+      <StudentFrame>
         <div className="flex-1">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               <div className="text-center py-12">
@@ -311,13 +311,13 @@ const CoursePage = ({ params }) => {
               </div>
             </div>
         </div>
-      </AppShell>
+      </StudentFrame>
     );
   }
 
   const startHref = firstLectureHref(courseId, courseData);
   return (
-    <AppShell fill>
+    <StudentFrame fill>
       <div className="flex-1 flex flex-col min-h-0 relative">
           {/* Course Header */}
           <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 flex-shrink-0">
@@ -744,7 +744,7 @@ const CoursePage = ({ params }) => {
             />
           )}
       </div>
-    </AppShell>
+    </StudentFrame>
   );
 };
 

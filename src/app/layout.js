@@ -1,8 +1,17 @@
 import "@fontsource-variable/inter";
 import "./globals.css";
+import { connection } from 'next/server';
 import { BOOT_SCRIPT } from './component/shell/state';
 import { Toaster } from 'react-hot-toast';
 import ConsoleSuppressionWrapper from './providers';
+import LookProvider from './component/LookProvider';
+import { resolveLook } from '@/utils/look';
+
+// The old look's fonts, loaded as before the redesign (the redesign self-hosts Inter instead).
+const OLD_LOOK_FONTS = [
+  'https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap',
+  'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap',
+];
 
 export const metadata = {
   title: "Thapar EduTube",
@@ -16,14 +25,30 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // EDUTUBE_REDESIGN is read per request (not baked in at build), so one image serves either look.
+  await connection();
+  const look = resolveLook(process.env);
+  const isNew = look === 'new';
+
   return (
     // The boot script sets data-theme and data-side on <html> before hydration, hence the warning opt-out.
-    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
+    // data-look picks the fonts and theme rules in globals.css.
+    <html lang="en" className="scroll-smooth" data-look={look} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        {/* Before first paint: the remembered theme and sidebar state (see component/shell/state.js). */}
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        {isNew ? (
+          // Before first paint: the remembered theme and sidebar state (see component/shell/state.js).
+          <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        ) : (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
+            {OLD_LOOK_FONTS.map((href) => (
+              <link key={href} rel="stylesheet" href={href} />
+            ))}
+          </>
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -60,9 +85,11 @@ export default function RootLayout({ children }) {
       </head>
       <body className="antialiased bg-gray-50 text-gray-900">
         <ConsoleSuppressionWrapper>
-          <div id="root" className="page-layout">
-            {children}
-          </div>
+          <LookProvider look={look}>
+            <div id="root" className="page-layout">
+              {children}
+            </div>
+          </LookProvider>
         </ConsoleSuppressionWrapper>
         <Toaster 
           position="top-center"

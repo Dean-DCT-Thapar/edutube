@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import AppShell from "../component/shell/AppShell";
+import StudentFrame from "../component/StudentFrame";
 import frontendApi from '@/utils/frontendApiClient';
 import Link from "next/link";
 import { 
@@ -261,7 +261,7 @@ export default function WatchHistory() {
   const visibleResults = filteredResults.slice(0, visibleCount);
 
   return (
-    <AppShell>
+    <StudentFrame footer>
       <div className="flex-1 flex flex-col">
           <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
             {/* Header - Mobile responsive */}
@@ -371,6 +371,6 @@ export default function WatchHistory() {
             )}
           </div>
       </div>
-    </AppShell>
+    </StudentFrame>
   );
 }

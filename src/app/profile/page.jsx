@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import frontendApi from '@/utils/frontendApiClient';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
-import AppShell from '../component/shell/AppShell'
+import StudentFrame from '../component/StudentFrame'
 import Link from 'next/link'
 import { 
   PersonOutlined, 
@@ -115,19 +115,19 @@ const page = () => {
 
   if (isLoading) {
     return (
-      <AppShell>
+      <StudentFrame>
         <div className="flex-1 flex items-center justify-center">
             <div className="text-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-700 mx-auto"></div>
               <p className="text-gray-600">Loading profile...</p>
             </div>
         </div>
-      </AppShell>
+      </StudentFrame>
     );
   }
 
   return (
-    <AppShell name={userData?.name}>
+    <StudentFrame name={userData?.name} footer>
       <div className="flex-1 flex flex-col">
           <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 flex-1">
             
@@ -272,7 +272,7 @@ const page = () => {
             </div>
           </div>
       </div>
-    </AppShell>
+    </StudentFrame>
   )
 }
 
