@@ -2,6 +2,7 @@
 // Access tokens look like JWTs (the role is in the payload) but are only valid if this server
 // issued them. Refresh cookies are `refresh-<role>`; `refresh-revoked` is refused.
 // `extra(req, body)` may answer other requests: return [status, json] or undefined.
+// `port`: listen there (default: any free port).
 import { createServer } from 'node:http';
 
 const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -10,7 +11,7 @@ export function fakeJwt(role, id = 1) {
     return `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ id, name: `${role} user`, role })}.sig-${Math.random().toString(36).slice(2)}`;
 }
 
-export async function startFakeBackend({ extra } = {}) {
+export async function startFakeBackend({ extra, port = 0 } = {}) {
     const issued = new Map(); // token -> role
     const calls = [];
 
@@ -50,7 +51,7 @@ export async function startFakeBackend({ extra } = {}) {
         });
     });
 
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
     const url = `http://127.0.0.1:${server.address().port}`;
     return {
         url,

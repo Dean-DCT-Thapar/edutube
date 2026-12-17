@@ -1,91 +1,22 @@
-import { cookies } from 'next/headers';
-import apiClient from '@/utils/apiClient';;
 import { NextResponse } from 'next/server';
-import { getBackendUrl } from '@/utils/apiConfig';
+import { forwardToBackend, jsonBody } from '@/utils/backendProxy';
 
-
-export async function POST(request) {
-    try {
-        const body = await request.json();
-        console.log('API route received body:', body);
-        
-        const cookieStore = await cookies();
-        const token = cookieStore.get('adminToken') || cookieStore.get('accessToken');
-
-        if(!token){
-            console.log('No token found in cookies');
-            return NextResponse.json({ status: 401, message: 'No token found' }, { status: 401 });
-        }
-
-        console.log('Sending to backend:', {
-            lecture_id: body.lecture_id,
-            progress: body.progress
-        });
-
-        const backendUrl = `${getBackendUrl()}/watch-history`;
-        
-        console.log('Backend URL:', backendUrl);
-
-        const response = await apiClient.post(backendUrl, {
-            lecture_id: body.lecture_id,
-            progress: body.progress
-        }, {
-            headers: {
-                Authorization: `Bearer ${token.value}`,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        console.log('Backend response:', response.status, response.data);
-        return NextResponse.json(response.data);
-    } catch (error) {
-        console.error('Watch history API error:', error);
-        console.error('Error response:', error.response?.data);
-        console.error('Error status:', error.response?.status);
-        return NextResponse.json(
-            { 
-                status: 500, 
-                message: error.response?.data?.message || error.message || 'Internal server error',
-                details: error.response?.data 
-            },
-            { status: 500 }
-        );
-    }
+/** The fields a save may carry (see the backend's POST /api/watch-history). */
+export function saveBody(body) {
+    const { lecture_id, progress, current_time, duration, restart } = body;
+    return { lecture_id, progress, current_time, duration, restart };
 }
 
-export async function GET(request) {
-    try {
-        const cookieStore = await cookies();
-        const token = cookieStore.get('adminToken') || cookieStore.get('accessToken');
-
-        if (!token) {
-            console.log('GET watch-history: No token found in cookies');
-            return NextResponse.json({ status: 401, message: 'No token found' }, { status: 401 });
-        }
-
-        const backendUrl = `${getBackendUrl()}/watch-history`;
-        
-        console.log('GET watch-history: Backend URL:', backendUrl);
-
-        const response = await apiClient.get(backendUrl, {
-            headers: {
-                Authorization: `Bearer ${token.value}`
-            }
-        });
-
-        console.log('GET watch-history: Backend response:', response.status);
-        return NextResponse.json(response.data);
-    } catch (error) {
-        console.error('GET watch-history API error:', error);
-        console.error('GET Error response:', error.response?.data);
-        console.error('GET Error status:', error.response?.status);
-        return NextResponse.json(
-            { 
-                status: 500, 
-                message: error.response?.data?.message || error.message || 'Internal server error',
-                details: error.response?.data 
-            },
-            { status: 500 }
-        );
+// POST { lecture_id, progress, current_time?, duration?, restart? }: save where the student is.
+export async function POST(request) {
+    const body = await jsonBody(request);
+    if (!body || typeof body !== 'object') {
+        return NextResponse.json({ status: 400, message: 'A JSON body is required' }, { status: 400 });
     }
+    return forwardToBackend(request, { method: 'POST', path: '/watch-history', body: saveBody(body) });
+}
+
+// GET: the student's watch history.
+export async function GET(request) {
+    return forwardToBackend(request, { path: '/watch-history' });
 }
