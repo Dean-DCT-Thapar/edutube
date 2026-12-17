@@ -8,7 +8,7 @@ import LegacyStudentFrame from '@/legacy/layout/LegacyStudentFrame';
  * the old top bar and sidebar (src/legacy/layout/LegacyStudentFrame.jsx).
  *
  * - `name`, `fill`: as AppShell's.
- * - `oldFrame` ('column', 'clip' or 'block') and `footer`: the page's frame in the old look,
+ * - `oldFrame` ('column', 'clipRow', 'clip' or 'block') and `footer`: the page's frame in the old look,
  *   as it was before the redesign. The redesign ignores them.
  */
 export default function StudentFrame({ children, name, fill, oldFrame, footer }) {

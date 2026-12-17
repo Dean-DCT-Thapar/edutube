@@ -8,12 +8,18 @@ import LegacyTopBar from './LegacyTopBar';
 // redesign's AppShell. The page's own content div (the old <main>'s classes) goes inside <main>.
 // Goes away when the redesign ships.
 
-// The old pages had three frames; `frame` names the one the page had (pure, tested).
+// The old pages had these frames; `frame` names the one the page had (pure, tested).
 const FRAMES = {
-    // Profile, teachers, a teacher, watch history, confirm password, lecture loading/error.
+    // Profile, teachers, watch history, confirm password, lecture loading/error.
     column: {
         outer: 'min-h-screen flex flex-col bg-gray-50',
         row: 'flex flex-1',
+        main: 'flex-1 flex flex-col min-w-0',
+    },
+    // A teacher's page: the same, but its row clips sideways overflow.
+    clipRow: {
+        outer: 'min-h-screen flex flex-col bg-gray-50',
+        row: 'flex flex-1 overflow-x-hidden',
         main: 'flex-1 flex flex-col min-w-0',
     },
     // Dashboard.
