@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
-import apiClient from '@/utils/apiClient';;
-
-import { getBackendUrl } from "@/utils/apiConfig";
+import { forwardAsVisitor } from '@/utils/backendProxy';
 
 export async function GET(request) {
   try {
@@ -16,11 +14,10 @@ export async function GET(request) {
       ...(search && { search })
     });
     
-    const response = await apiClient.get(`/api/teachers?${queryParams}`);
-    
-    return NextResponse.json(response.data);
+    return await forwardAsVisitor(request, { path: `/api/teachers?${queryParams}` });
   } catch (error) {
-    console.error('Teachers API error:', error);
+    // Not the error itself: it holds the caller's token.
+    console.error('Teachers API error:', error.response?.status || error.message);
     
     if (error.response) {
       return NextResponse.json(

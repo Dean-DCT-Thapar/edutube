@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
-import apiClient from '@/utils/apiClient';;
-import { getBackendUrl } from '@/utils/apiConfig';
-
+import { forwardAsVisitor } from '@/utils/backendProxy';
 
 export async function GET(request) {
     try {
@@ -9,18 +7,10 @@ export async function GET(request) {
         const query = searchParams.get('q') || '';
         const limit = searchParams.get('limit') || '5';
 
-        const backendUrl = `${getBackendUrl()}`;
-
-        const response = await apiClient.get(
-            `${backendUrl}/quick-search`,
-            {
-                params: { query, limit }
-            }
-        );
-
-        return NextResponse.json(response.data);
+        return await forwardAsVisitor(request, { path: '/quick-search', params: { query, limit } });
     } catch (error) {
-        console.error('Quick search error:', error);
+        // Not the error itself: it holds the caller's token.
+        console.error('Quick search error:', error.response?.status || error.message);
         return NextResponse.json(
             { suggestions: [] },
             { status: 200 } // Return empty suggestions instead of error
