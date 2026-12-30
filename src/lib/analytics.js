@@ -50,6 +50,7 @@ export const ROUTES = [
     '/course_page/[id]',
     '/dashboard',
     '/login',
+    '/mockups-analytics/[[...view]]', // Mockups. Matches no address: a visit is recorded as '/_not-found'.
     '/profile',
     '/teacher-dashboard',
     '/teacher-dashboard/course-requests',
