@@ -10,6 +10,7 @@ import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import Sidebar, { SideHead } from './Sidebar';
 import TopBar from './TopBar';
 import { roleLabel, sidebarCourses, staffNav } from './nav';
+import { moveSide } from './sideMotion';
 import { WIDE_QUERY, readCachedCourses, saveSide, writeCachedCourses } from './state';
 
 // Who is signed in, kept from the last visit so the avatar shows at once (same key as the old top bar).
@@ -37,6 +38,9 @@ function writeIdentity(identity) {
 
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
+// How long the drawer takes to slide out (a-drawer-out in shell.css), after which it is removed.
+const DRAWER_OUT_MS = 180;
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -60,9 +64,11 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
     const [courses, setCourses] = useState([]);
     const [rail, setRail] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [drawerLeaving, setDrawerLeaving] = useState(false);
     const [switchingView, setSwitchingView] = useState(false);
     const nav = staffNav(role);
     const staff = nav !== null;
+    const shellRef = useRef(null);
     const topMenuRef = useRef(null);
     const openerRef = useRef(null);
     const drawerRef = useRef(null);
@@ -129,7 +135,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         const previousOverflow = body.style.overflow;
         body.style.overflow = 'hidden';
         const drawer = drawerRef.current;
-        drawer?.querySelector(FOCUSABLE)?.focus();
+        drawer?.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
 
         const onKey = (event) => {
             if (event.key === 'Escape') {
@@ -157,6 +163,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         document.addEventListener('keydown', onKey);
         wide.addEventListener('change', onWide);
         return () => {
+            setDrawerLeaving(true);
             body.style.overflow = previousOverflow;
             document.removeEventListener('keydown', onKey);
             wide.removeEventListener('change', onWide);
@@ -166,8 +173,16 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         };
     }, [drawerOpen]);
 
+    // Closed, the drawer stays just long enough to slide out.
+    useEffect(() => {
+        if (!drawerLeaving) return undefined;
+        const timer = setTimeout(() => setDrawerLeaving(false), DRAWER_OUT_MS);
+        return () => clearTimeout(timer);
+    }, [drawerLeaving]);
+
     const openDrawer = (event) => {
         openerRef.current = event?.currentTarget ?? topMenuRef.current;
+        setDrawerLeaving(false);
         setDrawerOpen(true);
     };
 
@@ -178,10 +193,10 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
             openDrawer(event);
             return;
         }
-        const next = !rail;
-        setRail(next);
-        document.documentElement.setAttribute('data-side', next ? 'rail' : 'full');
-        saveSide(window.localStorage, next ? 'rail' : 'full');
+        const side = rail ? 'full' : 'rail';
+        moveSide(shellRef.current, side, () => document.documentElement.setAttribute('data-side', side));
+        setRail(side === 'rail');
+        saveSide(window.localStorage, side);
     };
 
     const logout = async () => {
@@ -241,7 +256,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         : null;
 
     return (
-        <div className={['a-shell', forcedLight && 'theme-light', fill && 'a-fill'].filter(Boolean).join(' ')}>
+        <div ref={shellRef} className={['a-shell', forcedLight && 'theme-light', fill && 'a-fill'].filter(Boolean).join(' ')}>
             <Sidebar
                 role={role}
                 pathname={pathname}
@@ -257,10 +272,18 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
                     />
                 }
             />
-            {drawerOpen && (
+            {(drawerOpen || drawerLeaving) && (
                 <>
-                    <div className="a-scrim" onClick={closeDrawer} aria-hidden="true" />
-                    <div className="a-drawer" ref={drawerRef} role="dialog" aria-modal="true" aria-label="Menu">
+                    <div className="a-scrim" data-leaving={!drawerOpen || undefined} onClick={closeDrawer} aria-hidden="true" />
+                    <div
+                        className="a-drawer"
+                        data-leaving={!drawerOpen || undefined}
+                        inert={!drawerOpen}
+                        ref={drawerRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Menu"
+                    >
                         <Sidebar
                             role={role}
                             pathname={pathname}

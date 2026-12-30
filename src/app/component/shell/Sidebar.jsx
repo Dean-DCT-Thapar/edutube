@@ -18,7 +18,7 @@ import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import MonitorHeartOutlined from '@mui/icons-material/MonitorHeartOutlined';
 import SignInLink from '../SignInLink';
 import Logo from './Logo';
-import NavItem from './NavItem';
+import NavItem, { NavLabel } from './NavItem';
 import { STUDENT_FOOT_NAV, STUDENT_NAV, activeCourseId, activeNavId, staffNav } from './nav';
 
 const ICONS = {
@@ -126,21 +126,23 @@ export default function Sidebar({ pathname, guest, courses, head, onLogout, onNa
                 ))}
             </div>
             {!guest && courses.length > 0 && (
-                <div className="a-nav a-nav-courses">
-                    <div className="a-nav-label">Your courses</div>
-                    {courses.map((c) => (
-                        <NavItem
-                            key={c.id}
-                            href={c.href}
-                            label={c.name}
-                            active={activeCourse === String(c.id)}
-                            onClick={onNavigate}
-                        >
-                            <span className="a-mono" style={{ background: c.tint }} aria-hidden="true">
-                                {c.monogram}
-                            </span>
-                        </NavItem>
-                    ))}
+                <div className="a-nav-courses">
+                    <div className="a-nav">
+                        <div className="a-nav-label">Your courses</div>
+                        {courses.map((c) => (
+                            <NavItem
+                                key={c.id}
+                                href={c.href}
+                                label={c.name}
+                                active={activeCourse === String(c.id)}
+                                onClick={onNavigate}
+                            >
+                                <span className="a-mono" style={{ background: c.tint }} aria-hidden="true">
+                                    {c.monogram}
+                                </span>
+                            </NavItem>
+                        ))}
+                    </div>
                 </div>
             )}
             <div className="a-nav-sep" />
@@ -158,7 +160,7 @@ export default function Sidebar({ pathname, guest, courses, head, onLogout, onNa
                 {guest ? (
                     <SignInLink className="a-nav-item" title="Sign in">
                         <LoginOutlined aria-hidden="true" />
-                        <span>Sign in</span>
+                        <NavLabel>Sign in</NavLabel>
                     </SignInLink>
                 ) : (
                     <NavItem icon={LogoutOutlined} label="Log out" onClick={onLogout} />
