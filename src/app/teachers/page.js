@@ -197,13 +197,16 @@ export default function TeachersPage() {
                           {teacher.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-2 mb-1">
+                          <div className={`flex items-center space-x-2 ${teacher.email ? 'mb-1' : ''}`}>
                             <h3 className="text-sm sm:text-lg font-semibold text-gray-900 group-hover:text-primary-600 transition-colors truncate">
                               {teacher.name}
                             </h3>
                             <VerifiedRounded className="text-primary-600 text-xs sm:text-sm flex-shrink-0" />
                           </div>
-                          <p className="text-xs sm:text-sm text-gray-600 truncate">{teacher.email}</p>
+                          {/* Guests are not sent emails. */}
+                          {teacher.email && (
+                            <p className="text-xs sm:text-sm text-gray-600 truncate">{teacher.email}</p>
+                          )}
                         </div>
                       </div>
                       

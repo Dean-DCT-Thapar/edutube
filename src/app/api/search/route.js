@@ -1,8 +1,8 @@
 // Search for anyone, signed in or not: the backend's public POST /search, which takes the same
 // body and returns the same { teachers, courses, lectures, totalCount, hasMore, page, limit } as
-// /api/advanced-search (minus anything only staff may see).
+// /api/advanced-search (minus anything only staff may see and, for guests, teachers' emails).
 import { NextResponse } from 'next/server';
-import apiClient from '@/utils/apiClient';
+import { forwardAsVisitor } from '@/utils/backendProxy';
 import { searchBody } from '@/utils/searchRequest';
 
 export async function POST(request) {
@@ -14,8 +14,7 @@ export async function POST(request) {
   }
 
   try {
-    const response = await apiClient.post('/search', searchBody(body));
-    return NextResponse.json(response.data);
+    return await forwardAsVisitor(request, { method: 'POST', path: '/search', body: searchBody(body) });
   } catch (error) {
     const status = error.response?.status;
     console.error('Search error:', status || error.message);

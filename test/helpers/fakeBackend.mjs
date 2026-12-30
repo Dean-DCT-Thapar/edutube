@@ -58,6 +58,7 @@ export async function startFakeBackend({ extra, port = 0 } = {}) {
         url,
         calls,
         issue,
+        isIssued: (token) => issued.has(token),
         close: () => new Promise((resolve) => {
             server.close(resolve);
             server.closeAllConnections();
