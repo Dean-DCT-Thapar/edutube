@@ -13,7 +13,7 @@ import Logo from './Logo';
 import UserMenu from './UserMenu';
 import ThemeToggle from './ThemeToggle';
 import { MenuButton } from './Sidebar';
-import { searchHref } from './nav';
+import SearchBox from '../browse/SearchBox';
 
 function isTyping(target) {
     if (!target) return false;
@@ -56,7 +56,7 @@ function ViewModeBanner({ auth }) {
 }
 
 /**
- * The top bar: search (submits to /browse?q=, "/" focuses it), the theme toggle and the
+ * The top bar: search (SearchBox; "/" focuses it), the theme toggle and the
  * signed-in person (or Sign in). On phones it also has the menu button for the drawer.
  * Teacher and admin pages pass `showSearch={false}` (the search finds student pages) and a
  * `userMenu` ({ roleName, items }), which turns the avatar into a menu.
@@ -73,9 +73,7 @@ export default function TopBar({
     showSearch = true,
     userMenu = null,
 }) {
-    const router = useRouter();
     const inputRef = useRef(null);
-    const [query, setQuery] = useState('');
 
     useEffect(() => {
         const onKey = (event) => {
@@ -89,18 +87,6 @@ export default function TopBar({
         return () => document.removeEventListener('keydown', onKey);
     }, []);
 
-    useEffect(() => {
-        // On Browse, show the search that is running there.
-        const q = new URLSearchParams(window.location.search).get('q');
-        if (q && window.location.pathname === '/browse') setQuery(q);
-    }, []);
-
-    const submit = (event) => {
-        event.preventDefault();
-        inputRef.current?.blur();
-        router.push(searchHref(query));
-    };
-
     const displayName = name || auth?.name || '';
 
     return (
@@ -111,20 +97,9 @@ export default function TopBar({
                     <Logo />
                 </Link>
                 {showSearch && (
-                    <form className="a-search" role="search" action="/browse" onSubmit={submit}>
-                        <SearchOutlined aria-hidden="true" />
-                        <input
-                            ref={inputRef}
-                            name="q"
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Search courses, lectures and teachers"
-                            aria-label="Search"
-                            autoComplete="off"
-                        />
+                    <SearchBox inputRef={inputRef}>
                         <span className="a-kbd" aria-hidden="true">/</span>
-                    </form>
+                    </SearchBox>
                 )}
                 <div className="a-top-end">
                     {showSearch && (

@@ -1,0 +1,196 @@
+/* Browse and its search (the redesign). Colours and radii: globals.css; cards: cards/cards.css. */
+
+.a-browse {
+  padding-top: 16px;
+}
+.a-browse h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.a-browse-search {
+  display: none;
+}
+.a-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin: 12px 0 20px;
+}
+.a-toolbar .a-blank-meta {
+  width: 72px;
+  margin: 0;
+}
+.a-count {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.a-browse > .a-count {
+  margin-top: 4px;
+}
+.a-browse > .a-count + .a-section {
+  margin-top: 20px;
+}
+.a-browse .a-section-head {
+  align-items: center;
+}
+
+/* The sort: a chip around the browser's own select, so it opens as each device's list does. */
+.a-chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.a-chip:hover {
+  background: var(--hover);
+}
+.a-chip select {
+  height: 32px;
+  padding: 0 34px 0 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  field-sizing: content;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: none;
+}
+.a-chip option {
+  background: var(--raised);
+  color: var(--text);
+}
+.a-chip > svg.MuiSvgIcon-root {
+  position: absolute;
+  right: 10px;
+  top: 7px;
+  font-size: 18px;
+  pointer-events: none;
+}
+.a-more {
+  margin-top: 20px;
+}
+
+/* ---------- Rows: a small picture (or a person) on the left, text on the right ---------- */
+.a-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.a-rows .a-card {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.a-rows .a-card-body {
+  padding-top: 0;
+}
+.a-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 16px;
+}
+.a-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: var(--r-control);
+  transition: none;
+}
+.a-person:hover {
+  background: var(--hover);
+}
+.a-person > :last-child {
+  min-width: 0;
+}
+.a-person b,
+.a-person b + span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a-person b {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.a-person b + span {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+/* ---------- Suggestions under the search field: the shell's menu, as wide as the field ---------- */
+.a-suggest {
+  left: 0;
+  width: auto;
+  max-width: none;
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+}
+.a-suggest[hidden] {
+  display: none;
+}
+.a-suggest li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+.a-suggest li:hover,
+.a-suggest li[aria-selected="true"] {
+  background: var(--hover);
+}
+.a-suggest li > svg.MuiSvgIcon-root {
+  flex: none;
+  font-size: 20px;
+  color: var(--text-2);
+}
+.a-suggest li > div {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .a-browse {
+    padding-top: 8px;
+  }
+  .a-browse-search {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .a-browse-search .a-search {
+    display: block;
+    max-width: none;
+  }
+  /* Under 16px, iPhones zoom the page in when the field is tapped. */
+  .a-browse-search .a-search input {
+    padding-right: 12px;
+    font-size: 16px;
+  }
+  .a-rows .a-card-title {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .a-rows .a-card-meta {
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
