@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { useState ,useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import frontendApi from '@/utils/frontendApiClient';
+import { endVisit } from '@/lib/analytics';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import StudentFrame from '../component/StudentFrame'
@@ -105,6 +106,7 @@ const page = () => {
     const logoutToast = toast.loading('Logging out...', { id: 'logout' });
     
     try {
+      endVisit();
       await fetch('/api/logout', { method: 'POST' });
       toast.success('Logged out successfully', { id: 'logout' });
       router.push('/login');

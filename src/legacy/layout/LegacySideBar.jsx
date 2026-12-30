@@ -15,6 +15,7 @@ import LoginRounded from '@mui/icons-material/LoginRounded';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { endVisit } from '@/lib/analytics';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import SignInLink from '@/app/component/SignInLink';
 
@@ -252,6 +253,7 @@ const SideBar = () => {
               onClick={async () => {
                 const logoutToast = toast.loading('Logging out...', { id: 'logout' });
                 try {
+                  endVisit();
                   await fetch('/api/logout', { method: 'POST' });
                   toast.success('Logged out successfully', { id: 'logout' });
                   router.push('/login');
@@ -288,6 +290,7 @@ const SideBar = () => {
               onClick={async () => {
                 const logoutToast = toast.loading('Logging out...', { id: 'logout' });
                 try {
+                  endVisit();
                   await fetch('/api/logout', { method: 'POST' });
                   toast.success('Logged out successfully', { id: 'logout' });
                   router.push('/login');
