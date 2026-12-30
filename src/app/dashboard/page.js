@@ -7,6 +7,8 @@ import { redirectToLogin, roleHome } from '@/utils/loginRedirect';
 import toast from 'react-hot-toast';
 import React from 'react';
 import StudentFrame from '../component/StudentFrame';
+import { useLook } from '../component/LookProvider';
+import StudentHome from '../component/home/StudentHome';
 import SkeletonCourseCard from '../component/SkeletonCourseCard';
 import SkeletonVidCard from '../component/SkeletonVidCard';
 import CurrentDate from '../component/CurrentDate';
@@ -21,6 +23,16 @@ import {
 } from '@mui/icons-material';
 
 export default function Dashboard() {
+    if (useLook() !== 'new') return <OldDashboard />;
+    return (
+        <StudentFrame legacy={false}>
+            <StudentHome />
+        </StudentFrame>
+    );
+}
+
+// The dashboard from before the redesign, for the old look (src/utils/look.js).
+function OldDashboard() {
     const router = useRouter();
     const yourCoursesRef = useRef(null);
     const [userData, setUserData] = useState(null);
