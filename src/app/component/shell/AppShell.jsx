@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import frontendApi from '@/utils/frontendApiClient';
+import { endVisit } from '@/lib/analytics';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import Sidebar, { SideHead } from './Sidebar';
 import TopBar from './TopBar';
@@ -202,6 +203,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
     const logout = async () => {
         toast.loading('Logging out...', { id: 'logout' });
         try {
+            endVisit();
             await fetch('/api/logout', { method: 'POST' });
             writeIdentity(null);
             try {

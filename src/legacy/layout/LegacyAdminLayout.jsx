@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
+import { endVisit } from '@/lib/analytics';
 import toast from 'react-hot-toast';
 import {
     DashboardRounded,
@@ -61,6 +62,7 @@ const AdminLayout = ({ children, title, userName }) => {
     const handleLogout = async () => {
         try {
             // Call the logout API to clear cookies
+            endVisit();
             await fetch('/api/logout', { 
                 method: 'POST',
                 credentials: 'include'

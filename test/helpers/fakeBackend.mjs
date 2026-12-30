@@ -1,7 +1,8 @@
 // A stand-in for the backend's auth endpoints, enough for the refresh route and the page guard.
 // Access tokens look like JWTs (the role is in the payload) but are only valid if this server
 // issued them. Refresh cookies are `refresh-<role>`; `refresh-revoked` is refused.
-// `extra(req, body)` may answer other requests: return [status, json] or undefined.
+// `extra(req, body, res)` may answer other requests: return [status, json] or undefined (`res` only to
+// add headers).
 // `port`: listen there (default: any free port).
 import { createServer } from 'node:http';
 
@@ -25,13 +26,13 @@ export async function startFakeBackend({ extra, port = 0 } = {}) {
         calls.push(`${req.method} ${req.url}`);
         const send = (status, body) => {
             res.writeHead(status, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(body));
+            res.end(status === 204 ? undefined : JSON.stringify(body));
         };
         const chunks = [];
         req.on('data', (chunk) => chunks.push(chunk));
         req.on('end', () => {
             const raw = Buffer.concat(chunks).toString();
-            const answer = extra?.(req, raw ? JSON.parse(raw) : undefined);
+            const answer = extra?.(req, raw ? JSON.parse(raw) : undefined, res);
             if (answer) return send(...answer);
             if (req.method === 'POST' && req.url === '/api/auth/refresh-token') {
                 const cookie = /(?:^|;\s*)refreshToken=([^;]*)/.exec(req.headers.cookie || '')?.[1];
