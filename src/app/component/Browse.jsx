@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { needsPublicSearch } from "@/utils/searchRequest";
+import { needsPublicSearch, withoutEmails } from "@/utils/searchRequest";
 import frontendApi from '@/utils/frontendApiClient';
 import SearchCard from "./SearchCard";
 import Link from "next/link";
@@ -179,6 +179,8 @@ export default function Browse({ initialQuery = '' }) {
       } catch (error) {
         console.error('Auth error:', error);
         setUserRole('guest'); // Allow browsing as guest
+        // The restored search may be from before signing out.
+        setResults(withoutEmails);
       }
     };
 
@@ -614,7 +616,7 @@ export default function Browse({ initialQuery = '' }) {
                   {suggestion.type === 'lecture' && <PlayLessonRounded className="text-gray-400" />}
                   <div>
                     <div className="font-medium text-gray-900">{suggestion.title}</div>
-                    <div className="text-sm text-gray-500">{suggestion.subtitle}</div>
+                    {suggestion.subtitle && <div className="text-sm text-gray-500">{suggestion.subtitle}</div>}
                   </div>
                 </button>
               ))}

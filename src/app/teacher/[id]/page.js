@@ -126,10 +126,13 @@ export default function TeacherPage() {
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">{teacher.name}</h1>
                 <VerifiedRounded className="text-primary-600 flex-shrink-0" />
               </div>
-              <div className="flex items-center text-gray-600 mb-2 min-w-0">
-                <EmailRounded className="mr-2 text-sm flex-shrink-0" />
-                <span className="text-sm sm:text-base truncate">{teacher.email}</span>
-              </div>
+              {/* Guests are not sent emails. */}
+              {teacher.email && (
+                <div className="flex items-center text-gray-600 mb-2 min-w-0">
+                  <EmailRounded className="mr-2 text-sm flex-shrink-0" />
+                  <span className="text-sm sm:text-base truncate">{teacher.email}</span>
+                </div>
+              )}
               <div className="flex items-center text-gray-500">
                 <DateRangeRounded className="mr-2 text-sm flex-shrink-0" />
                 <span className="text-sm sm:text-base">Joined {formatDate(teacher.joinedAt)}</span>

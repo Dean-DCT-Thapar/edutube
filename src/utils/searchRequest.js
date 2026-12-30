@@ -17,3 +17,9 @@ export function needsPublicSearch(error) {
     const status = error?.status ?? error?.response?.status;
     return status === 401 || status === 403;
 }
+
+/** Search results as a guest may see them: teachers without their email. */
+export function withoutEmails(results) {
+    const teachers = (results.teachers ?? []).map(({ email, ...teacher }) => teacher);
+    return { ...results, teachers };
+}

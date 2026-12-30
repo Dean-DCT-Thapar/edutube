@@ -5,7 +5,7 @@ import './helpers/register.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startFakeBackend } from './helpers/fakeBackend.mjs';
-import { searchBody, needsPublicSearch } from '../src/utils/searchRequest.js';
+import { searchBody, needsPublicSearch, withoutEmails } from '../src/utils/searchRequest.js';
 
 const RESULT = { teachers: [], courses: [], lectures: [{ id: 3, lecture_title: 'Loops' }], totalCount: 1, hasMore: false, page: 1, limit: 12 };
 
@@ -72,4 +72,10 @@ test('Browse falls back to the public search on 401/403, as the frontend client 
     assert.equal(needsPublicSearch({ response: { status: 401 } }), true);
     assert.equal(needsPublicSearch({ status: 500 }), false);
     assert.equal(needsPublicSearch(new Error('Request timeout - please try again')), false);
+});
+
+test('results kept from before signing out lose the teachers\' emails and nothing else', () => {
+    const kept = { ...RESULT, teachers: [{ id: 1, name: 'Alice', email: 'alice@example.com', course_count: 2 }] };
+    assert.deepEqual(withoutEmails(kept), { ...RESULT, teachers: [{ id: 1, name: 'Alice', course_count: 2 }] });
+    assert.equal(kept.teachers[0].email, 'alice@example.com', 'the original is untouched');
 });
