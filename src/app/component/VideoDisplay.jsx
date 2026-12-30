@@ -2,9 +2,11 @@
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import YouTube from 'react-youtube';
+import { usePathname } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import { createWatchSaver, resumeSecond } from '@/utils/watchSaver';
+import { lectureTracker, onLeave } from '@/lib/analytics';
 
 /** YouTube IFrame API error codes (YT.PlayerError). */
 function describeYouTubeError(code) {
@@ -37,6 +39,7 @@ function readPlayer(player, method) {
 const ENDED = 0;
 const PLAYING = 1;
 const PAUSED = 2;
+const BUFFERING = 3;
 
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -52,6 +55,7 @@ function sendSave(payload, { keepalive }) {
  * The lecture player. Progress is saved by watchSaver (every SAVE_EVERY_MS while playing, at once
  * on pause, end, tab hidden or closed, lecture change and unmount); a lecture reopens at its saved
  * second (resumeSecond). Guests are not saved and their progress is not asked for.
+ * Beside it, a tracker tells the visit recorder (lib/analytics.js) about plays; saving doesn't depend on it.
  */
 const VideoDisplay = (props) => {
   const lectureId = props?.lec_id ?? null;
@@ -59,6 +63,9 @@ const VideoDisplay = (props) => {
   const playerRef = useRef(null);
   const saverRef = useRef(null);
   if (saverRef.current === null) saverRef.current = createWatchSaver({ send: sendSave });
+  const trackerRef = useRef(null);
+  if (trackerRef.current === null) trackerRef.current = lectureTracker();
+  const pathname = usePathname();
   const [viewer, setViewer] = useState('unknown'); // then 'user' or 'guest'
   const [readyLecture, setReadyLecture] = useState(null); // the lecture whose player is ready
   const [resume, setResume] = useState({ lectureId: null, second: 0 });
@@ -113,7 +120,11 @@ const VideoDisplay = (props) => {
   const notePosition = useCallback(() => {
     const player = playerRef.current;
     const second = readPlayer(player, 'getCurrentTime');
-    if (second !== null && second > 0) saverRef.current.observe(second, readPlayer(player, 'getDuration'));
+    if (second !== null && second > 0) {
+      const length = readPlayer(player, 'getDuration');
+      saverRef.current.observe(second, length);
+      trackerRef.current.observe(second, length);
+    }
   }, []);
 
   // One lecture at a time. When it changes (Next, Previous, a playlist link) or the player goes
@@ -129,12 +140,29 @@ const VideoDisplay = (props) => {
     };
   }, [lectureId, notePosition]);
 
+  // The same for the visit recorder. After the effect above, whose cleanup reads the old player.
+  useBrowserLayoutEffect(() => {
+    const tracker = trackerRef.current;
+    tracker.open(lectureId, pathname);
+    const off = onLeave(() => {
+      notePosition();
+      tracker.leave();
+    });
+    return () => {
+      off?.();
+      tracker.leave();
+    };
+  }, [lectureId, pathname, notePosition]);
+
   // The poll: where the player is, once a second; saves every SAVE_EVERY_MS while playing.
   useEffect(() => {
     const timer = setInterval(() => {
       const player = playerRef.current;
       if (!player) return;
-      saverRef.current.tick(readPlayer(player, 'getCurrentTime'), readPlayer(player, 'getDuration'));
+      const second = readPlayer(player, 'getCurrentTime');
+      const length = readPlayer(player, 'getDuration');
+      saverRef.current.tick(second, length);
+      trackerRef.current.tick(second, length);
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -263,9 +291,19 @@ const VideoDisplay = (props) => {
     const saver = saverRef.current;
     const second = readPlayer(player, 'getCurrentTime');
     const length = readPlayer(player, 'getDuration');
-    if (event.data === PLAYING) saver.play(second, length);
-    else if (event.data === PAUSED) saver.pause(second, length);
-    else if (event.data === ENDED) saver.end(length);
+    const tracker = trackerRef.current;
+    if (event.data === PLAYING) {
+      saver.play(second, length);
+      tracker.play(second, length);
+    } else if (event.data === PAUSED) {
+      saver.pause(second, length);
+      tracker.pause(second, length);
+    } else if (event.data === ENDED) {
+      saver.end(length);
+      tracker.end(length);
+    } else if (event.data === BUFFERING) {
+      tracker.stall();
+    }
   };
 
   return (
@@ -286,6 +324,7 @@ const VideoDisplay = (props) => {
                   // Save where it was before the player goes.
                   notePosition();
                   saverRef.current.flush('error');
+                  trackerRef.current.fail();
                   playerRef.current = null;
                   setReadyLecture(null);
                   setPlayerError(typeof code === 'number' ? code : 'embed-error');

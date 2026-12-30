@@ -4,6 +4,7 @@
  */
 
 import { getApiBaseUrl } from './apiConfig';
+import { endVisit, flushVisit } from '@/lib/analytics';
 
 class FrontendApiClient {
   constructor() {
@@ -130,6 +131,7 @@ class FrontendApiClient {
   }
 
   async logout() {
+    endVisit();
     return this.post('/api/logout');
   }
 
@@ -138,10 +140,14 @@ class FrontendApiClient {
   }
 
   async startStudentViewMode() {
+    // Visits as a student are not recorded: what is waiting must go before the view starts, and
+    // what came during it before it stops.
+    flushVisit();
     return this.post('/api/student-view');
   }
 
   async stopStudentViewMode() {
+    flushVisit();
     return this.delete('/api/student-view');
   }
 
