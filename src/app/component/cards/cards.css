@@ -1,0 +1,243 @@
+/* Sections of a page and the cards in them (the redesign). Colours and radii: globals.css. */
+
+.a-section {
+  margin-top: 28px;
+}
+.a-section:first-of-type {
+  margin-top: 12px;
+}
+.a-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.a-section-head h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.a-link {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.a-link:hover {
+  text-decoration: underline;
+}
+
+.a-grid,
+.a-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 32px 16px;
+}
+
+/* ---------- Card ---------- */
+.a-card {
+  display: block;
+  min-width: 0;
+  border-radius: var(--r-media);
+  transition: none;
+}
+.a-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-media);
+  overflow: hidden;
+  background: var(--tile);
+}
+.a-thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.a-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.a-card:hover .a-thumb::after {
+  opacity: 0.12;
+}
+.a-tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tile-text);
+}
+.a-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 4px;
+  border-radius: var(--r-badge);
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.a-progress .a-badge {
+  bottom: 9px;
+}
+.a-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--track);
+}
+.a-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.a-card-body {
+  min-width: 0;
+  padding-top: 10px;
+}
+.a-card-title,
+.a-card-meta {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.a-card-title {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.a-card-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.a-card-status {
+  display: flex;
+  white-space: nowrap;
+}
+.a-card-status > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-card-status > :last-child {
+  flex: none;
+}
+
+/* ---------- Nothing here, or not loaded ---------- */
+.a-empty {
+  max-width: 420px;
+  padding: 48px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.a-empty h3 {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.a-empty p {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.a-empty .a-link {
+  display: inline-block;
+  margin-top: 12px;
+}
+.a-section .a-empty {
+  padding: 12px 0 24px;
+}
+
+/* ---------- Loading: the same shapes, blank ---------- */
+.a-blank {
+  display: block;
+  border-radius: var(--r-badge);
+  background: var(--tile);
+}
+.a-blank-head {
+  width: 180px;
+  height: 20px;
+  margin: 4px 0;
+}
+.a-blank-title {
+  width: 80%;
+  height: 14px;
+  margin-top: 4px;
+}
+.a-blank-meta {
+  width: 55%;
+  height: 12px;
+  margin-top: 9px;
+}
+
+/* ---------- Phone: the shelf scrolls sideways, grids become rows ---------- */
+@media (max-width: 767px) {
+  .a-section {
+    margin-top: 24px;
+  }
+  .a-section-head {
+    margin-bottom: 12px;
+  }
+  .a-shelf {
+    display: flex;
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .a-shelf > * {
+    flex: 0 0 272px;
+    scroll-snap-align: start;
+  }
+  .a-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .a-phone-rows.a-grid {
+    gap: 16px;
+  }
+  .a-phone-rows .a-card {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .a-phone-rows .a-card-body {
+    padding-top: 0;
+  }
+  .a-phone-rows .a-card-title {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .a-phone-rows .a-card-meta {
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-thumb::after {
+    transition: none;
+  }
+}

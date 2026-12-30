@@ -2,7 +2,9 @@
    Ported from the approved mockups (edutube#6, src/app/mockups-a/a.css), with the tokens in
    globals.css. Sizes are px on purpose: globals.css shrinks rem on phones.
    Layout: phone < 768px (drawer), tablet 768-1099px (always the rail), wide >= 1100px
-   (full sidebar, or the rail when collapsed; data-side on <html>, remembered per browser). */
+   (full sidebar, or the rail when collapsed; data-side on <html>, remembered per browser).
+   Every size that differs between the full sidebar and the rail is a variable, set below for the
+   full sidebar and once more for the rail; the rules only use the variables. */
 
 /* A shell with .theme-light (teacher and admin pages until their redesign) stays light. */
 html:has(.a-shell:not(.theme-light)),
@@ -18,9 +20,31 @@ html:has(.a-shell:not(.theme-light)) body {
   }
 }
 
+.a-shell,
+.a-drawer {
+  --side-w: 240px;
+  --side-pad: 0 13px 16px 12px;
+  --head-pad: 2px;
+  --head-gap: 4px;
+  --nav-h: 36px;
+  --nav-icon: 20px;
+  --nav-icon-x: 10px;
+  --nav-icon-y: 8px;
+  --nav-text-opacity: 1;
+  --nav-mini-opacity: 0;
+  --nav-courses: 1fr;
+  --nav-sep-gap: 10px;
+  --nav-full-only: visible;
+  --nav-full-opacity: 1;
+  /* Fades on the way to this state: old label out first, then the new one in. */
+  --nav-text-fade: 120ms ease 80ms;
+  --nav-mini-fade: 60ms ease;
+}
 .a-shell {
+  --side-ms: 240ms;
+  --side-ease: cubic-bezier(0.4, 0, 0.2, 1);
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
@@ -46,15 +70,19 @@ html:has(.a-shell:not(.theme-light)) body {
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-/* ---------- Sidebar ---------- */
+/* ---------- Sidebar ----------
+   Always 240px wide, with the page (.a-main) on top of it: as the rail, only its first 72px show.
+   Opening and closing slides the page over it (sideMotion.js), so its edge and its contents
+   never have to agree frame by frame. */
 .a-side {
   position: sticky;
   top: 0;
+  width: 240px;
   height: 100vh;
+  overflow-x: hidden;
   overflow-y: auto;
   background: var(--bg);
-  border-right: 1px solid var(--line);
-  padding: 0 12px 16px;
+  padding: var(--side-pad);
   scrollbar-width: thin;
 }
 .a-side-head {
@@ -62,11 +90,17 @@ html:has(.a-shell:not(.theme-light)) body {
   align-items: center;
   gap: 10px;
   height: 56px;
-  padding: 0 2px;
-  margin-bottom: 4px;
+  padding: 0 0 0 var(--head-pad);
+  margin-bottom: var(--head-gap);
 }
 .a-side-logo {
   display: block;
+  visibility: var(--nav-full-only);
+}
+/* globals.css transitions everything on links; the logos only ever move with sideMotion.js. */
+.a-side-logo,
+.a-top-logo {
+  transition: none;
 }
 .a-logo {
   display: block;
@@ -97,24 +131,40 @@ html:has(.a-shell:not(.theme-light)) body {
   gap: 2px;
 }
 .a-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  position: relative;
+  display: block;
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
+  height: var(--nav-h);
   border-radius: var(--r-control);
-  font-size: 14px;
-  line-height: 20px;
   font-weight: 500;
   color: var(--nav-text);
   white-space: nowrap;
   overflow: hidden;
   text-align: left;
+  transition: background-color 120ms ease, color 120ms ease;
 }
-.a-nav-item > span:last-child {
+.a-nav-text,
+.a-nav-mini {
+  position: absolute;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.a-nav-text {
+  left: 42px;
+  top: 8px;
+  width: 163px;
+  font-size: 14px;
+  line-height: 20px;
+  opacity: var(--nav-text-opacity);
+}
+.a-nav-mini {
+  left: 2px;
+  top: 39px;
+  width: 59px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+  opacity: var(--nav-mini-opacity);
 }
 .a-nav-item:hover {
   background: var(--hover);
@@ -123,9 +173,27 @@ html:has(.a-shell:not(.theme-light)) body {
   color: var(--accent);
   background: var(--accent-fill);
 }
-.a-nav-item svg.MuiSvgIcon-root {
-  font-size: 20px;
-  flex: none;
+.a-nav-item > svg.MuiSvgIcon-root {
+  position: absolute;
+  left: var(--nav-icon-x);
+  top: var(--nav-icon-y);
+  font-size: var(--nav-icon);
+}
+.a-nav-item > .a-mono {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+}
+/* "Your courses": the full sidebar only. Its row folds away rather than vanishing. */
+.a-nav-courses {
+  display: grid;
+  grid-template-rows: var(--nav-courses);
+  visibility: var(--nav-full-only);
+  opacity: var(--nav-full-opacity);
+}
+.a-nav-courses > .a-nav {
+  min-height: 0;
+  overflow: hidden;
 }
 .a-nav-label {
   padding: 16px 10px 6px;
@@ -137,7 +205,8 @@ html:has(.a-shell:not(.theme-light)) body {
 .a-nav-sep {
   height: 1px;
   background: var(--line);
-  margin: 10px 10px;
+  margin: var(--nav-sep-gap) 10px;
+  opacity: var(--nav-full-opacity);
 }
 .a-mono {
   flex: none;
@@ -155,6 +224,10 @@ html:has(.a-shell:not(.theme-light)) body {
 
 /* ---------- Top bar ---------- */
 .a-main {
+  position: relative;
+  z-index: 1; /* Over the sidebar. */
+  background: var(--bg);
+  box-shadow: -1px 0 0 var(--line); /* The sidebar's edge. */
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -456,6 +529,7 @@ html:has(.a-shell:not(.theme-light)) body {
   inset: 0;
   background: var(--scrim);
   z-index: 40;
+  animation: a-fade-in 200ms ease;
 }
 .a-drawer {
   position: fixed;
@@ -467,46 +541,65 @@ html:has(.a-shell:not(.theme-light)) body {
   z-index: 50;
   border-right: 1px solid var(--line);
   background: var(--bg);
+  animation: a-drawer-in 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 .a-drawer > .a-side {
+  width: 100%;
   height: 100%;
-  border-right: 0;
+}
+.a-drawer .a-nav-text {
+  width: calc(100% - 52px);
+}
+.a-drawer .a-nav-mini {
+  display: none;
+}
+/* Closing: AppShell removes them after DRAWER_OUT_MS. */
+.a-scrim[data-leaving] {
+  animation: a-fade-out 180ms ease forwards;
+  pointer-events: none;
+}
+.a-drawer[data-leaving] {
+  animation: a-drawer-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes a-fade-in {
+  from { opacity: 0; }
+}
+@keyframes a-fade-out {
+  to { opacity: 0; }
+}
+@keyframes a-drawer-in {
+  from { transform: translateX(-100%); }
+}
+@keyframes a-drawer-out {
+  to { transform: translateX(-100%); }
 }
 
-/* ---------- The icon rail (72px) ---------- */
+/* ---------- The icon rail (72px) ----------
+   The same values twice: tablets always, wide screens when collapsed. */
 @media (max-width: 1099px) and (min-width: 768px) {
   .a-shell {
-    grid-template-columns: 72px minmax(0, 1fr);
+    --side-w: 72px;
+    --side-pad: 0 173px 16px 4px;
+    --head-pad: 13.5px;
+    --head-gap: 0px;
+    --nav-h: 64px;
+    --nav-icon: 22px;
+    --nav-icon-x: 20.5px;
+    --nav-icon-y: 13px;
+    --nav-text-opacity: 0;
+    --nav-mini-opacity: 1;
+    --nav-courses: 0fr;
+    --nav-sep-gap: 0px;
+    --nav-full-only: hidden;
+    --nav-full-opacity: 0;
+    --nav-text-fade: 60ms ease;
+    --nav-mini-fade: 120ms ease 100ms;
   }
   .a-shell > .a-side {
-    padding: 0 4px;
     scrollbar-width: none;
   }
-  .a-shell > .a-side .a-side-head {
-    justify-content: center;
-    padding: 0;
-    margin-bottom: 0;
-  }
-  .a-shell > .a-side .a-side-logo,
-  .a-shell > .a-side .a-nav-label,
-  .a-shell > .a-side .a-nav-sep,
-  .a-shell > .a-side .a-nav-courses {
-    display: none;
-  }
-  .a-shell > .a-side .a-nav-item {
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    height: 64px;
-    padding: 0 2px;
-    font-size: 10px;
-    line-height: 12px;
-  }
-  .a-shell > .a-side .a-nav-item > span:last-child {
-    max-width: 100%;
-  }
-  .a-shell > .a-side .a-nav-item svg.MuiSvgIcon-root {
-    font-size: 22px;
+  .a-shell > .a-side .a-nav-sep {
+    height: 0;
   }
   .a-shell .a-top-logo {
     display: block;
@@ -514,40 +607,72 @@ html:has(.a-shell:not(.theme-light)) body {
 }
 @media (min-width: 1100px) {
   :root[data-side="rail"] .a-shell {
-    grid-template-columns: 72px minmax(0, 1fr);
+    --side-w: 72px;
+    --side-pad: 0 173px 16px 4px;
+    --head-pad: 13.5px;
+    --head-gap: 0px;
+    --nav-h: 64px;
+    --nav-icon: 22px;
+    --nav-icon-x: 20.5px;
+    --nav-icon-y: 13px;
+    --nav-text-opacity: 0;
+    --nav-mini-opacity: 1;
+    --nav-courses: 0fr;
+    --nav-sep-gap: 0px;
+    --nav-full-only: hidden;
+    --nav-full-opacity: 0;
+    --nav-text-fade: 60ms ease;
+    --nav-mini-fade: 120ms ease 100ms;
   }
   :root[data-side="rail"] .a-shell > .a-side {
-    padding: 0 4px;
     scrollbar-width: none;
   }
-  :root[data-side="rail"] .a-shell > .a-side .a-side-head {
-    justify-content: center;
-    padding: 0;
-    margin-bottom: 0;
-  }
-  :root[data-side="rail"] .a-shell > .a-side .a-side-logo,
-  :root[data-side="rail"] .a-shell > .a-side .a-nav-label,
-  :root[data-side="rail"] .a-shell > .a-side .a-nav-sep,
-  :root[data-side="rail"] .a-shell > .a-side .a-nav-courses {
-    display: none;
-  }
-  :root[data-side="rail"] .a-shell > .a-side .a-nav-item {
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    height: 64px;
-    padding: 0 2px;
-    font-size: 10px;
-    line-height: 12px;
-  }
-  :root[data-side="rail"] .a-shell > .a-side .a-nav-item > span:last-child {
-    max-width: 100%;
-  }
-  :root[data-side="rail"] .a-shell > .a-side .a-nav-item svg.MuiSvgIcon-root {
-    font-size: 22px;
+  :root[data-side="rail"] .a-shell > .a-side .a-nav-sep {
+    height: 0;
   }
   :root[data-side="rail"] .a-shell .a-top-logo {
     display: block;
+  }
+}
+
+/* ---------- Opening and closing the sidebar (wide screens) ---------- */
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  .a-shell > .a-side,
+  .a-shell > .a-side .a-side-head {
+    transition: padding var(--side-ms) var(--side-ease), margin var(--side-ms) var(--side-ease);
+  }
+  .a-shell > .a-side .a-nav-item {
+    transition: height var(--side-ms) var(--side-ease), background-color 120ms ease, color 120ms ease;
+  }
+  .a-shell > .a-side .a-nav-item > svg.MuiSvgIcon-root {
+    transition: left var(--side-ms) var(--side-ease), top var(--side-ms) var(--side-ease),
+      font-size var(--side-ms) var(--side-ease);
+  }
+  .a-shell > .a-side .a-nav-text {
+    transition: opacity var(--nav-text-fade);
+  }
+  .a-shell > .a-side .a-nav-mini {
+    transition: opacity var(--nav-mini-fade);
+  }
+  .a-shell > .a-side .a-nav-courses {
+    transition: grid-template-rows var(--side-ms) var(--side-ease), visibility var(--side-ms),
+      opacity var(--nav-text-fade);
+  }
+  .a-shell > .a-side .a-nav-sep {
+    transition: margin var(--side-ms) var(--side-ease), opacity var(--nav-text-fade);
+  }
+  /* On the way, only the page's logo shows; it hands over to the sidebar's own at the end. The
+     page is pushed past the right edge while the sidebar closes: no scrollbar for that. */
+  .a-shell[data-moving] {
+    overflow-x: clip;
+  }
+  .a-shell[data-moving] > .a-side .a-side-logo {
+    visibility: hidden;
+  }
+  .a-shell[data-moving="full"] .a-top-logo {
+    display: block;
+    position: absolute;
+    left: 24px;
   }
 }
 
@@ -622,5 +747,13 @@ html:has(.a-shell:not(.theme-light)) body {
 @media (prefers-reduced-motion: reduce) {
   :where(.a-side, .a-drawer, .a-top) * {
     transition: none !important;
+  }
+  .a-scrim,
+  .a-drawer {
+    animation: none;
+  }
+  .a-scrim[data-leaving],
+  .a-drawer[data-leaving] {
+    display: none;
   }
 }
