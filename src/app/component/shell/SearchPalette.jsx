@@ -198,7 +198,7 @@ export default function SearchPalette({ onClose }) {
                             setQuery(event.target.value);
                             setChosenKey(null);
                         }}
-                        placeholder="Search pages, people, courses and lectures"
+                        placeholder="Pages, people, courses, lectures"
                         maxLength={MAX_QUERY}
                         role="combobox"
                         aria-label="Search"

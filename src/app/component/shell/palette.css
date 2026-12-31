@@ -80,9 +80,6 @@
   outline: none;
   box-shadow: none;
 }
-.a-palette-top input:placeholder-shown {
-  text-overflow: ellipsis;
-}
 .a-palette-top input::placeholder {
   color: var(--text-3);
 }
