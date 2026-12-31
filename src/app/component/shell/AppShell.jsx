@@ -10,6 +10,8 @@ import { endVisit } from '@/lib/analytics';
 import { isSignedOutError, verifyAuthOnce } from '@/utils/authStatus';
 import Sidebar, { SideHead } from './Sidebar';
 import TopBar from './TopBar';
+import SearchPalette from './SearchPalette';
+import { isCommandK, isSlash } from './keys';
 import { roleLabel, sidebarCourses, staffNav } from './nav';
 import { moveSide } from './sideMotion';
 import { WIDE_QUERY, readCachedCourses, saveSide, writeCachedCourses } from './state';
@@ -55,7 +57,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
  *   itself (the lecture page).
  * - `name`: the signed-in person's name when the page already has it.
  * - `role="teacher"` or `"admin"`: that role's sidebar, home and user menu (with "View as
- *   student"), and no search; the student course list is not fetched.
+ *   student"), and no student search; the student course list is not fetched. Admins get their
+ *   own search instead (SearchPalette): the top bar's field, "/" or Ctrl/Cmd+K.
  */
 export default function AppShell({ children, name, legacy = true, theme, fill = false, role = 'student' }) {
     const pathname = usePathname();
@@ -67,8 +70,10 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [drawerLeaving, setDrawerLeaving] = useState(false);
     const [switchingView, setSwitchingView] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const nav = staffNav(role);
     const staff = nav !== null;
+    const adminSearch = role === 'admin';
     const shellRef = useRef(null);
     const topMenuRef = useRef(null);
     const openerRef = useRef(null);
@@ -187,6 +192,23 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
         setDrawerOpen(true);
     };
 
+    const openSearch = useCallback(() => {
+        setDrawerOpen(false); // One dialog at a time.
+        setSearchOpen(true);
+    }, []);
+    const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+    useEffect(() => {
+        if (!adminSearch) return undefined;
+        const onKey = (event) => {
+            if (!isSlash(event) && !isCommandK(event)) return;
+            event.preventDefault();
+            openSearch();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [adminSearch, openSearch]);
+
     // The sidebar's menu button: on wide screens it collapses to the rail or expands, and the
     // choice is kept; on tablets (always the rail) it opens the drawer.
     const onSideMenu = (event) => {
@@ -298,6 +320,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
                     </div>
                 </>
             )}
+            {adminSearch && searchOpen && <SearchPalette onClose={closeSearch} />}
             <div className="a-main">
                 <TopBar
                     auth={auth}
@@ -309,6 +332,7 @@ export default function AppShell({ children, name, legacy = true, theme, fill = 
                     menuRef={topMenuRef}
                     showThemeToggle={!forcedLight}
                     showSearch={!staff}
+                    onOpenSearch={adminSearch ? openSearch : undefined}
                     userMenu={userMenu}
                 />
                 <main className={legacy ? 'a-content a-legacy theme-light' : 'a-content'} id="main">

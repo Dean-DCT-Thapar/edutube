@@ -14,12 +14,7 @@ import UserMenu from './UserMenu';
 import ThemeToggle from './ThemeToggle';
 import { MenuButton } from './Sidebar';
 import SearchBox from '../browse/SearchBox';
-
-function isTyping(target) {
-    if (!target) return false;
-    const tag = target.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
+import { isSlash } from './keys';
 
 /** An admin or teacher looking at the student pages as one student, with the way back. */
 function ViewModeBanner({ auth }) {
@@ -59,7 +54,8 @@ function ViewModeBanner({ auth }) {
  * The top bar: search (SearchBox; "/" focuses it), the theme toggle and the
  * signed-in person (or Sign in). On phones it also has the menu button for the drawer.
  * Teacher and admin pages pass `showSearch={false}` (the search finds student pages) and a
- * `userMenu` ({ roleName, items }), which turns the avatar into a menu.
+ * `userMenu` ({ roleName, items }), which turns the avatar into a menu. Admin pages also pass
+ * `onOpenSearch`: a field, or a button on phones, that opens the admin search (SearchPalette).
  */
 export default function TopBar({
     auth,
@@ -71,13 +67,14 @@ export default function TopBar({
     menuRef,
     showThemeToggle = true,
     showSearch = true,
+    onOpenSearch,
     userMenu = null,
 }) {
     const inputRef = useRef(null);
 
     useEffect(() => {
         const onKey = (event) => {
-            if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
+            if (!isSlash(event)) return;
             const input = inputRef.current;
             if (!input || input.offsetParent === null) return; // Hidden on phones.
             event.preventDefault();
@@ -101,11 +98,29 @@ export default function TopBar({
                         <span className="a-kbd" aria-hidden="true">/</span>
                     </SearchBox>
                 )}
+                {onOpenSearch && (
+                    <button type="button" className="a-search a-search-open" onClick={onOpenSearch} aria-haspopup="dialog">
+                        <SearchOutlined aria-hidden="true" />
+                        <span>Search pages, people, courses and lectures</span>
+                        <span className="a-kbd" aria-hidden="true">/</span>
+                    </button>
+                )}
                 <div className="a-top-end">
                     {showSearch && (
                         <Link href="/browse" className="a-icon-btn a-search-btn" aria-label="Search">
                             <SearchOutlined aria-hidden="true" />
                         </Link>
+                    )}
+                    {onOpenSearch && (
+                        <button
+                            type="button"
+                            className="a-icon-btn a-search-btn"
+                            onClick={onOpenSearch}
+                            aria-label="Search"
+                            aria-haspopup="dialog"
+                        >
+                            <SearchOutlined aria-hidden="true" />
+                        </button>
                     )}
                     {showThemeToggle && <ThemeToggle />}
                     {authState === 'guest' ? (
