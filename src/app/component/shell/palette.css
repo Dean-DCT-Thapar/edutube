@@ -1,0 +1,198 @@
+/* The admin search: the top bar's field (a button that opens the palette) and the palette.
+   From the approved mockup (edutube#21). Tokens in globals.css; sizes in px, as in shell.css. */
+.a-search-open {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 36px;
+  padding: 0 40px 0 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  font-size: 14px;
+  color: var(--text-2);
+  text-align: left;
+}
+.a-search-open:hover {
+  border-color: var(--text-3);
+}
+.a-search-open > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The border counts here, unlike around the student search's input. */
+.a-search-open > svg.MuiSvgIcon-root,
+.a-search-open > .a-kbd {
+  top: 7px;
+}
+
+.a-palette {
+  position: fixed;
+  z-index: 60;
+  top: 10vh;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: 620px;
+  max-width: calc(100vw - 48px);
+  max-height: 76vh;
+  margin-left: max(-310px, calc(-50vw + 24px));
+  border: 1px solid var(--line);
+  border-radius: var(--r-menu);
+  background: var(--raised);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+.a-palette :where(button:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.a-palette :where(button, input) {
+  transition: none;
+}
+.a-palette-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.a-palette-top svg.MuiSvgIcon-root {
+  flex: none;
+  font-size: 20px;
+  color: var(--text-2);
+}
+.a-palette-top input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+}
+/* The caret shows the focus: the field is the whole top of the dialog. */
+.a-palette-top input:focus,
+.a-palette-top input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.a-palette-top input::placeholder {
+  color: var(--text-3);
+}
+.a-palette-link {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.a-palette-link:hover {
+  text-decoration: underline;
+}
+.a-palette-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+  overscroll-behavior: contain;
+}
+.a-palette-group {
+  padding: 12px 8px 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.a-hit {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 8px;
+  border-radius: var(--r-control);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.a-hit > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.a-hit small {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.a-hit b {
+  font-weight: 600;
+}
+.a-hit[aria-selected="true"] {
+  background: var(--accent-fill);
+}
+.a-palette-note {
+  padding: 16px 8px 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+.a-palette-note:empty {
+  display: none;
+}
+.a-palette-foot {
+  display: flex;
+  gap: 16px;
+  flex: none;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+.a-palette-foot kbd {
+  padding: 1px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-badge);
+  font: inherit;
+  font-size: 11px;
+}
+
+/* The shell hides the field on phones; its search button opens the palette there. */
+@media (max-width: 767px) {
+  .a-search-open {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .a-palette {
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .a-palette-foot:has(kbd) {
+    display: none;
+  }
+  .a-palette-link {
+    min-height: 32px;
+  }
+  .a-hit {
+    flex-direction: column;
+    gap: 0;
+    padding: 9px 8px;
+  }
+  .a-hit small {
+    max-width: 100%;
+  }
+}

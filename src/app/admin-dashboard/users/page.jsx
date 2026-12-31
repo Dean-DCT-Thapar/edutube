@@ -1,5 +1,6 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../component/AdminLayout';
@@ -15,6 +16,9 @@ import {
 } from '@mui/icons-material';
 
 const UsersPage = () => {
+    const router = useRouter();
+    // ?user=<id> (from the admin search): the table shows that person only.
+    const personId = useSearchParams().get('user');
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState({});
@@ -30,8 +34,20 @@ const UsersPage = () => {
     const [editingUser, setEditingUser] = useState(null);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [deletingUser, setDeletingUser] = useState(null);
+    const latestFetch = useRef(0);
+
+    const fetchPerson = async () => {
+        try {
+            return { users: [await frontendApi.get(`/api/admin/users/${encodeURIComponent(personId)}`)] };
+        } catch (error) {
+            if (error?.status === 404) return { users: [] }; // Deleted since.
+            throw error;
+        }
+    };
 
     const fetchUsers = async () => {
+        // Only the last request counts: a slow full list must not replace the person asked for after it.
+        const request = ++latestFetch.current;
         try {
             setLoading(true);
             const params = new URLSearchParams();
@@ -42,28 +58,36 @@ const UsersPage = () => {
                 }
             });
 
-            const data = await frontendApi.get(`/api/admin/users?${params}`);
+            const data = personId ? await fetchPerson() : await frontendApi.get(`/api/admin/users?${params}`);
+            if (request !== latestFetch.current) return;
 
             setUsers(data?.users ?? []);
             setPagination(data?.pagination ?? {});
         } catch (error) {
+            if (request !== latestFetch.current) return;
             const message = error?.message || 'Failed to fetch users';
             toast.error(message);
         } finally {
-            setLoading(false);
+            if (request === latestFetch.current) setLoading(false);
         }
     };
 
     useEffect(() => {
         fetchUsers();
-    }, [filters]);
+    }, [filters, personId]);
+
+    const showList = () => {
+        if (personId) router.replace('/admin-dashboard/users');
+    };
+    // After adding or deleting someone; leaving ?user= fetches the list by itself.
+    const refreshList = () => (personId ? showList() : fetchUsers());
 
     const handleCreateUser = async (userData) => {
         try {
             await frontendApi.post('/api/admin/users', userData);
             toast.success('User created successfully');
             setShowUserModal(false);
-            fetchUsers();
+            refreshList();
         } catch (error) {
             const message = error?.message || 'Failed to create user';
             toast.error(message);
@@ -77,7 +101,7 @@ const UsersPage = () => {
             const created = data?.summary?.created ?? 0;
             if (created > 0) {
                 toast.success(`Imported ${created} student${created === 1 ? '' : 's'}`);
-                fetchUsers();
+                refreshList();
             } else {
                 toast('No new students to add \u2014 they all exist already');
             }
@@ -108,7 +132,7 @@ const UsersPage = () => {
             toast.success('User deleted successfully');
             setShowDeleteDialog(false);
             setDeletingUser(null);
-            fetchUsers();
+            refreshList();
         } catch (error) {
             const message = error?.message || 'Failed to delete user';
             toast.error(message);
@@ -132,10 +156,12 @@ const UsersPage = () => {
     const handleSearch = (searchTerm) => {
         const normalizedSearch = (searchTerm || '').trim();
         setFilters(prev => ({ ...prev, search: normalizedSearch, page: 1 }));
+        showList();
     };
 
     const handleRoleFilter = (role) => {
         setFilters(prev => ({ ...prev, role, page: 1 }));
+        showList();
     };
 
     return (
@@ -213,6 +239,15 @@ const UsersPage = () => {
                         </div>
                     </div>
                 </div>
+
+                {personId && (
+                    <p className="text-sm text-gray-600">
+                        Showing one person from the search.{' '}
+                        <button type="button" onClick={showList} className="font-medium text-primary-600 hover:text-primary-900">
+                            Back to the list
+                        </button>
+                    </p>
+                )}
 
                 {/* Users Table */}
                 <UserTable
