@@ -4,6 +4,8 @@ import { notFound, useRouter, useParams } from 'next/navigation';
 import frontendApi from '@/utils/frontendApiClient';
 import toast from 'react-hot-toast';
 import StudentFrame from '../../component/StudentFrame';
+import CourseView from '../../component/course/CourseView';
+import { useLook } from '../../component/LookProvider';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/utils/apiConfig';
 import { isAuthenticated } from '@/utils/auth';
@@ -23,7 +25,18 @@ import {
     ExpandLessRounded
 } from '@mui/icons-material';
 
-export default function CourseOverview() {
+export default function CourseOverviewPage() {
+    const { id } = useParams();
+    if (useLook() !== 'new') return <OldCourseOverview />;
+    return (
+        <StudentFrame legacy={false}>
+            <CourseView key={id} courseId={id} />
+        </StudentFrame>
+    );
+}
+
+// The look before the redesign (EDUTUBE_REDESIGN off).
+function OldCourseOverview() {
     const router = useRouter();
     const params = useParams();
     const courseId = params.id;

@@ -1,0 +1,253 @@
+/* The course page (the redesign), sizes from the approved mockup. Colours and radii: globals.css. */
+
+.a-co {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 40px;
+  align-items: start;
+  max-width: 1180px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.a-co :is(a, button) {
+  transition: none;
+}
+.a-co :is(a, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Head ---------- */
+.a-co-head {
+  padding-top: 16px;
+}
+.a-co-code {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.a-co-head h1 {
+  margin-top: 4px;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.a-co-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--text-2);
+}
+.a-co-meta a {
+  color: var(--text);
+  font-weight: 500;
+}
+.a-co-meta a:hover {
+  text-decoration: underline;
+}
+.a-co-desc {
+  margin-top: 14px;
+  max-width: 68ch;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.a-co-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 20px;
+}
+/* A long lecture title is cut, not the page widened. */
+.a-co-actions .a-btn-primary {
+  max-width: 100%;
+}
+.a-co-actions .a-btn-primary > svg {
+  flex: none;
+}
+.a-co-actions .a-btn-primary > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-co-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.a-meter {
+  width: 120px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.a-meter > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.a-co-leave {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.a-co-leave:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* ---------- Side panel ---------- */
+.a-aside {
+  position: sticky;
+  top: 64px; /* Where it rests: the bar's 56px and the page's 8px. */
+  padding-top: 16px;
+}
+.a-dl {
+  margin: 16px 0 0;
+}
+.a-dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.a-dl > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.a-dl dt {
+  color: var(--text-2);
+}
+.a-dl dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* ---------- Chapters and their lectures ---------- */
+.a-chapter {
+  margin-top: 28px;
+}
+.a-chapter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.a-chapter-head h2 {
+  min-width: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.a-chapter-head p {
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.a-chapter-rows {
+  padding-top: 4px;
+}
+.a-lec {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: var(--r-control);
+}
+a.a-lec:hover {
+  background: var(--hover);
+}
+.a-lec-num {
+  display: inline-grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.a-lec-num svg.MuiSvgIcon-root {
+  font-size: 20px;
+}
+.a-lec-num .done {
+  color: var(--done);
+}
+.a-lec-num .now {
+  color: var(--accent);
+}
+.a-lec-body {
+  min-width: 0;
+}
+.a-lec-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.a-lec-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.a-lec-dur {
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.a-lec[aria-current="true"] {
+  background: var(--accent-fill);
+}
+.a-lec[aria-current="true"] .a-lec-title {
+  color: var(--accent);
+}
+
+/* ---------- Loading ---------- */
+.a-co-blank-title {
+  width: 70%;
+  height: 28px;
+  margin: 12px 0;
+}
+.a-co-blank-btn {
+  width: 220px;
+  height: 36px;
+  border-radius: var(--r-control);
+}
+
+@media (max-width: 1099px) {
+  .a-co {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .a-aside {
+    position: static;
+    order: -1;
+    width: 100%;
+    max-width: 560px;
+  }
+  .a-aside .a-dl {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .a-co-head {
+    padding-top: 12px;
+  }
+  .a-aside {
+    padding-top: 8px;
+  }
+  .a-co-actions .a-btn-primary,
+  .a-co-blank-btn {
+    flex: 1 1 100%;
+  }
+}
